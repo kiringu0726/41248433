@@ -3,7 +3,7 @@
   "use strict";
 
   const DATA = window.STEAM_CHECKUP_DATA;
-  const STORAGE_KEY = "steam_page_checkup_v2";
+  const STORAGE_KEY = "steam_page_checkup_v3";
 
   function todayStr() {
     const d = new Date();
@@ -24,7 +24,7 @@
 
   function defaultState() {
     return {
-      gameTitle: "返校 Detention",
+      gameTitle: "",
       activeTab: "capsule",
       selectedGenre: "恐怖 / 懸疑驚悚",
       gamePitch: "一款設定於 1960 年代台灣戒嚴時期的 2D 橫向捲軸心理恐怖解謎遊戲。你將操控學生在陰森詭譎的校園中探索、破解民俗謎題、逃離詭異怪物，並逐步揭開塵封的懸疑真相與感人結局。",
@@ -573,7 +573,7 @@
     const wrap = document.getElementById("steamSearchMock");
     const c = state.capsule;
     const topTagsText = state.tags.slice(0, 3).join(" · ") || "尚未設定標籤";
-    const userTitle = state.gameTitle || "你的遊戲名稱";
+    const userTitle = state.gameTitle || "返校 Detention";
 
     const rows = [
       { type: "user" },
