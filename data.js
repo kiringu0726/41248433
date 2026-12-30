@@ -313,6 +313,76 @@ window.STEAM_CHECKUP_DATA = {
     }
   ],
 
+  // 本機語意評估詞庫（無 API Key 時，用來判定標籤與遊戲簡介／類型的關聯證據與衝突）
+  tagSemanticRules: {
+    "經營管理": { kw: ["經營", "開店", "管理", "店鋪", "咖啡", "餐廳", "顧客", "利潤", "員工", "商店", "shop", "manage", "cafe", "tycoon"], conflicts: [] },
+    "種田模擬": { kw: ["種田", "農場", "播種", "收成", "作物", "畜牧", "田地", "farm", "harvest", "crop"], conflicts: [] },
+    "生活模擬": { kw: ["生活", "日常", "鄰居", "社交", "小鎮", "布置", "家具", "life sim", "cozy"], conflicts: [] },
+    "料理": { kw: ["料理", "烹飪", "食譜", "咖啡", "調製", "煮", "烘焙", "美食", "餐廳", "cook", "brew", "cafe", "recipe"], conflicts: [] },
+    "溫馨": { kw: ["溫馨", "療癒", "治癒", "暖心", "可愛", "放鬆", "咖啡", "小鎮", "貓", "茶", "cozy", "warm", "wholesome"], conflicts: ["血腥", "獵奇", "心理恐怖", "硬核"] },
+    "治癒": { kw: ["治癒", "療癒", "溫馨", "舒壓", "暖心", "放鬆", "安靜", "healing", "cozy", "relax"], conflicts: ["血腥", "心理恐怖", "恐怖", "獵奇"] },
+    "放鬆": { kw: ["放鬆", "舒壓", "輕鬆", "療癒", "慢步調", "休閒", "relax", "chill", "cozy"], conflicts: ["硬核", "快節奏", "彈幕", "類魂", "極難"] },
+    "休閒": { kw: ["休閒", "輕鬆", "短局", "碎片", "簡單", "casual", "easy"], conflicts: ["硬核", "極難", "類魂", "高難度"] },
+    "硬核": { kw: ["硬核", "高難度", "嚴苛", "挑戰", "受苦", "極限", "hardcore", "brutal", "challenging"], conflicts: ["輕鬆", "舒壓", "療癒", "治癒", "休閒"] },
+    "困難": { kw: ["困難", "高難度", "挑戰", "boss", "受苦", "懲罰", "difficult", "hard"], conflicts: ["輕鬆", "舒壓", "放鬆"] },
+    "像素風格": { kw: ["像素", "點陣", "8-bit", "16-bit", "pixel", "retro"], conflicts: ["寫實", "3d寫實", "unreal", "低多邊形"] },
+    "手繪風格": { kw: ["手繪", "插畫", "水彩", "繪本", "線稿", "2d美術", "hand-drawn", "hand drawn", "illustrated"], conflicts: ["像素", "低多邊形"] },
+    "水彩風格": { kw: ["水彩", "繪本", "手繪", "watercolor"], conflicts: ["像素", "賽博龐克"] },
+    "動漫風格": { kw: ["動漫", "二次元", "日系", "anime", "美少女", "立繪"], conflicts: ["低多邊形", "寫實"] },
+    "低多邊形": { kw: ["低多邊形", "low poly", "low-poly"], conflicts: ["像素", "手繪", "2d"] },
+    "探索": { kw: ["探索", "地城", "地下城", "地圖", "秘密", "收集", "冒險", "世界", "explore", "dungeon", "discover"], conflicts: [] },
+    "資源管理": { kw: ["資源", "材料", "庫存", "調配", "採集", "經濟", "成本", "食材", "resource", "inventory"], conflicts: [] },
+    "自動化": { kw: ["自動化", "輸送帶", "工廠", "產線", "邏輯", "機器", "automation", "factory", "conveyor"], conflicts: [] },
+    "基地建設": { kw: ["基地", "建造", "蓋", "設施", "擴建", "升級營地", "base build", "build"], conflicts: [] },
+    "城市營造": { kw: ["城市", "城鎮", "市政", "規劃", "居民", "建築", "city build", "town"], conflicts: [] },
+    "殖民地模擬": { kw: ["殖民", "聚落", "小人", "生存營地", "colony"], conflicts: [] },
+    "製作": { kw: ["製作", "合成", "鍛造", "調製", "配方", "打造", "craft", "brew", "alchemy"], conflicts: [] },
+    "奇幻": { kw: ["奇幻", "魔法", "地城", "地下城", "冒險者", "精靈", "藥水", "魔王", "星塵", "fantasy", "magic", "dungeon"], conflicts: [] },
+    "黑暗奇幻": { kw: ["黑暗", "哥德", "詛咒", "亡靈", "血", "深淵", "dark fantasy", "gothic"], conflicts: ["溫馨", "治癒", "可愛"] },
+    "科幻": { kw: ["科幻", "太空", "星艦", "機器人", "未來", "ai", "外星", "sci-fi", "space"], conflicts: [] },
+    "賽博龐克": { kw: ["賽博", "龐克", "霓虹", "義體", "駭客", "cyberpunk", "neon"], conflicts: ["中世紀", "種田"] },
+    "劇情豐富": { kw: ["劇情", "故事", "身世", "敘事", "角色", "對話", "任務", "story", "narrative", "character"], conflicts: [] },
+    "敘事驅動": { kw: ["敘事", "故事", "選擇", "分支", "結局", "對話", "身世", "narrative", "story-driven"], conflicts: [] },
+    "選擇導向": { kw: ["選擇", "分支", "決策", "道德", "多結局", "choice", "branching"], conflicts: [] },
+    "多結局": { kw: ["多結局", "結局", "分支", "重玩", "ending"], conflicts: [] },
+    "視覺小說": { kw: ["視覺小說", "avg", "galgame", "文字冒險", "立繪", "visual novel"], conflicts: ["彈幕", "動作格鬥", "fps"] },
+    "心理恐怖": { kw: ["恐怖", "驚悚", "精神", "瘋狂", "不安", "詭異", "心理", "怪談", "horror", "psychological"], conflicts: ["溫馨", "治癒", "放鬆", "舒壓"] },
+    "恐怖": { kw: ["恐怖", "驚悚", "鬼", "怪物", "逃生", "嚇", "horror", "scary"], conflicts: ["溫馨", "治癒", "放鬆"] },
+    "懸疑": { kw: ["懸疑", "推理", "線索", "真相", "調查", "偵探", "謎團", "mystery", "detective"], conflicts: [] },
+    "解謎": { kw: ["解謎", "謎題", "機關", "邏輯", "密室", "推理", "puzzle", "riddle"], conflicts: [] },
+    "氛圍": { kw: ["氛圍", "氣氛", "沉浸", "深夜", "寂靜", "配樂", "光影", "atmosphere", "moody"], conflicts: [] },
+    "橫向捲軸": { kw: ["橫向", "捲軸", "2d平台", "side-scroll", "side scroll", "platformer"], conflicts: ["第一人稱", "俯視角", "等角"] },
+    "俯視角": { kw: ["俯視", "上帝視角", "top-down", "top down"], conflicts: ["第一人稱", "橫向捲軸"] },
+    "第一人稱": { kw: ["第一人稱", "fps", "first-person", "first person"], conflicts: ["橫向捲軸", "俯視角", "2d"] },
+    "第三人稱": { kw: ["第三人稱", "tps", "third-person", "behind"], conflicts: ["橫向捲軸", "2d"] },
+    "等角視角": { kw: ["等角", "斜45", "isometric"], conflicts: ["第一人稱", "橫向捲軸"] },
+    "平台動作": { kw: ["平台", "跳躍", "衝刺", "爬牆", "platformer", "jump"], conflicts: [] },
+    "2D 平台": { kw: ["2d平台", "平台跳躍", "跳躍", "橫向", "platform"], conflicts: ["3d射擊"] },
+    "類銀河戰士惡魔城": { kw: ["銀河", "惡魔城", "探索地圖", "解鎖能力", "metroidvania"], conflicts: [] },
+    "類魂": { kw: ["類魂", "魂系", "體力", "彈反", "篝火", "souls", "soulslike"], conflicts: ["輕鬆", "休閒", "治癒", "放鬆"] },
+    "Roguelike": { kw: ["roguelike", "肉鴿", "隨機", "永久死亡", "地城", "每次不同"], conflicts: [] },
+    "Roguelite": { kw: ["roguelite", "肉鴿", "輕肉鴿", "局外成長", "隨機", "地城", "循環"], conflicts: [] },
+    "動作 Roguelike": { kw: ["動作肉鴿", "roguelite", "roguelike", "隨機地城", "戰鬥", "割草"], conflicts: [] },
+    "程序生成": { kw: ["隨機", "程序生成", "每次不同", "關卡生成", "procedural"], conflicts: [] },
+    "高重玩性": { kw: ["重玩", "隨機", "多結局", "流派", "構築", "roguelike", "roguelite", "replay"], conflicts: [] },
+    "永久死亡": { kw: ["永久死亡", "死後重來", "permadeath", "roguelike"], conflicts: ["輕鬆", "治癒"] },
+    "局外成長": { kw: ["局外", "永久升級", "解鎖", "meta", "roguelite"], conflicts: [] },
+    "牌組構築": { kw: ["牌組", "卡牌", "抽牌", "構築", "deck", "card"], conflicts: [] },
+    "卡牌遊戲": { kw: ["卡牌", "卡片", "牌組", "回合", "card"], conflicts: [] },
+    "回合制戰術": { kw: ["回合", "戰棋", "策略", "走位", "turn-based", "tactics"], conflicts: ["即時格鬥", "快節奏動作"] },
+    "生存製作": { kw: ["生存", "飢餓", "採集", "合成", "庇護", "末日", "survival", "craft"], conflicts: [] },
+    "單人": { kw: ["單人", "一人", "獨自", "single", "solo", "你", "玩家"], conflicts: ["純多人", "mmo", "線上對戰"] },
+    "多人": { kw: ["多人", "聯機", "好友", "團隊", "派對", "對戰", "合作", "multiplayer", "co-op", "coop"], conflicts: ["純單人"] },
+    "合作": { kw: ["合作", "協力", "好友", "組隊", "co-op", "coop"], conflicts: ["純單人"] },
+    "線上合作": { kw: ["線上", "聯機", "連線", "online co-op", "coop"], conflicts: ["純單人"] },
+    "獨立": { kw: ["獨立", "indie", "小團隊", "一人開發"], conflicts: [] },
+    "免費遊玩": { kw: ["免費", "f2p", "free to play", "free-to-play"], conflicts: ["買斷"] },
+    "節奏遊戲": { kw: ["節奏", "音樂", "音遊", "鋼琴", "琴鍵", "旋律", "rhythm", "music", "piano"], conflicts: [] },
+    "音樂": { kw: ["音樂", "配樂", "旋律", "鋼琴", "歌唱", "音遊", "music", "song", "piano", "rhythm"], conflicts: [] },
+    "2D": { kw: ["2d", "像素", "手繪", "橫向", "插畫", "繪本", "點陣"], conflicts: ["純3d"] },
+    "3D": { kw: ["3d", "第一人稱", "第三人稱", "低多邊形", "建模", "unreal"], conflicts: ["純2d", "點陣"] }
+  },
+
   // Steam Next Fest 新品節活動前必備項目
   nextFestChecklist: [
     {
@@ -347,37 +417,40 @@ window.STEAM_CHECKUP_DATA = {
     }
   ],
 
-  // 模擬競品列（用於 Steam 搜尋列表視覺對比）
+  // 模擬對比遊戲列（用於 Steam 搜尋列表視覺對比）
   competitors: [
     {
-      title: "Iron Valley: Foundry",
-      tags: "自動化 · 基地建設 · 資源管理",
-      date: "2027 Q1",
-      price: "NT$ 438",
-      bg1: "#1a202c",
-      bg2: "#7c3f1d",
-      accent: "#f4a261",
-      label: "IRON VALLEY"
-    },
-    {
-      title: "Hollow Spire Chronicles",
-      tags: "類銀河戰士惡魔城 · 黑暗奇幻 · 平台動作",
-      date: "2026年11月12日",
+      title: "OPUS：龍脈常歌",
+      tags: "劇情豐富 · 科幻 · 敘事驅動 · 感人",
+      date: "2021年9月1日",
       price: "NT$ 318",
-      bg1: "#10162b",
-      bg2: "#2d3f6b",
-      accent: "#90cdf4",
-      label: "HOLLOW SPIRE"
+      bg1: "#0b132b",
+      bg2: "#1d415c",
+      accent: "#f4c95d",
+      label: "OPUS：龍脈常歌",
+      fontSize: 19
     },
     {
-      title: "Moss & Teacup",
-      tags: "溫馨 · 經營管理 · 手繪風格",
+      title: "DEEMO",
+      tags: "節奏遊戲 · 音樂 · 劇情豐富 · 治癒",
+      date: "2019年11月21日",
+      price: "NT$ 438",
+      bg1: "#1a1513",
+      bg2: "#4d3c2e",
+      accent: "#eedbc0",
+      label: "DEEMO",
+      fontSize: 28
+    },
+    {
+      title: "Person of Serendipity",
+      tags: "視覺小說 · 解謎 · 懸疑 · 選擇導向",
       date: "即將發行",
       price: "尚未公布",
-      bg1: "#1f3529",
-      bg2: "#4d7754",
-      accent: "#f6e7c1",
-      label: "MOSS & TEACUP"
+      bg1: "#1f0d14",
+      bg2: "#4f1e2c",
+      accent: "#f2c6c2",
+      label: "Person of Serendipity",
+      fontSize: 16
     }
   ]
 };

@@ -340,33 +340,72 @@
 
         <div class="tags-layout">
           <div class="tags-main-col">
-            <!-- Genre Tag Recommender Checklist -->
+            <!-- AI Tag Theme Fit Evaluator -->
             <div class="card genre-card section-spacer-bottom">
               <div class="card-head">
                 <div>
-                  <h3>依遊戲類型檢查建議標籤</h3>
-                  <p class="muted small" style="margin:2px 0 0;">輸入你的遊戲類型，自動列出建議設定的 Steam 標籤；勾選已設定項目即可即時計算完成百分比，並自動同步至下方標籤清單。</p>
+                  <h3>AI 標籤主題契合度判定</h3>
+                  <p class="muted small" style="margin:2px 0 0;">不靠手動勾選刷到 100%！輸入你的遊戲類型與玩法簡介，由 AI 逐一判斷「目前設定的每個標籤」是否真的符合遊戲主題。</p>
                 </div>
-                <div class="genre-pct-badge" id="genrePctBadgeWrap">
-                  <span class="mono genre-pct-num" id="genreCompletionPct">0%</span>
-                  <span class="muted small" id="genreCompletionCount">0 / 0 已設定</span>
+                <div class="genre-pct-badge">
+                  <span class="mono genre-pct-num" id="tagFitScorePct">—</span>
+                  <span class="muted small" id="tagFitEngineLabel">尚未判定</span>
                 </div>
               </div>
 
-              <div class="genre-input-row">
-                <input id="genreInput" class="text-input" list="genrePresetList" type="text" placeholder="輸入遊戲類型（例如：Roguelike、溫馨經營、恐怖、卡牌、類銀河戰士惡魔城…）" />
-                <datalist id="genrePresetList"></datalist>
-                <button id="btnApplyGenre" class="btn btn-primary" type="button">產生建議標籤</button>
-                <button id="btnSyncMissingGenreTags" class="btn btn-secondary" type="button" title="把尚未勾選的建議標籤加入清單">補齊未設標籤</button>
+              <div class="ai-inputs-grid">
+                <div class="field">
+                  <label for="genreInput">遊戲類型</label>
+                  <input id="genreInput" class="text-input" list="genrePresetList" type="text" placeholder="例如：溫馨經營 / 種田模擬、Roguelike、心理恐怖…" />
+                  <datalist id="genrePresetList"></datalist>
+                </div>
+                <div class="field">
+                  <label for="gamePitchInput">遊戲主題與核心玩法簡介（寫越具體，AI 判得越準）</label>
+                  <textarea id="gamePitchInput" class="text-input ai-pitch-input" rows="2" placeholder="例如：一款開在地下城入口的深夜像素咖啡館，你要調製藥水與咖啡招待疲憊的冒險者，收集食材並解開他們的身世故事。"></textarea>
+                </div>
               </div>
 
               <div class="genre-quick-chips" id="genreQuickChips"></div>
 
-              <div class="genre-progress-track">
-                <i id="genreCompletionBar" style="width:0%"></i>
+              <div class="ai-action-row">
+                <button id="btnAnalyzeTagFit" class="btn btn-primary" type="button">AI 判定標籤契合度</button>
+                <span class="muted small" id="tagFitStaleHint">輸入簡介與標籤後點擊判定</span>
               </div>
 
-              <div class="genre-checklist-grid" id="genreChecklistGrid"></div>
+              <details class="ai-settings-details">
+                <summary>AI 引擎設定（可選填入 Gemini API Key 啟用真實 LLM 語意判定）</summary>
+                <div class="ai-settings-body">
+                  <div class="ai-settings-row">
+                    <div class="field" style="flex:1;min-width:220px;">
+                      <label for="geminiKeyInput">Google Gemini API Key（僅存本機瀏覽器，不會寫入備份檔或程式碼）</label>
+                      <input id="geminiKeyInput" class="text-input mono" type="password" placeholder="AIza...（留空則使用內建免 Key 本機語意評估）" autocomplete="off" />
+                    </div>
+                    <div class="field" style="width:180px;">
+                      <label for="geminiModelSelect">模型</label>
+                      <select id="geminiModelSelect" class="select-input mono">
+                        <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                        <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                      </select>
+                    </div>
+                    <button id="btnSaveGeminiKey" class="btn btn-secondary btn-sm" type="button" style="align-self:flex-end;">儲存設定</button>
+                    <button id="btnClearGeminiKey" class="btn btn-ghost btn-sm" type="button" style="align-self:flex-end;">清除 Key</button>
+                  </div>
+                  <p class="field-hint">提示：在沒有填 API Key 時（例如公開分享在 GitHub Pages 上），系統會誠實標註使用「本機語意規則評估」；填入自己的 Key 後，會直接由瀏覽器呼叫 Gemini 進行真實語意判定。</p>
+                </div>
+              </details>
+
+              <div class="genre-progress-track">
+                <i id="tagFitScoreBar" style="width:0%"></i>
+              </div>
+
+              <div class="fit-summary-pills" id="tagFitSummaryPills"></div>
+
+              <div class="tag-fit-results" id="tagFitResults"></div>
+
+              <div class="suggested-tags-box" id="tagFitSuggestedBox" hidden>
+                <h4>AI 建議可補充的高契合標籤（點擊加入，加入後請重新判定）</h4>
+                <div class="chip-wrap" id="tagFitSuggestedWrap"></div>
+              </div>
             </div>
 
             <!-- Add / Paste Tags -->

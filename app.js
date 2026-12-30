@@ -3,7 +3,7 @@
   "use strict";
 
   const DATA = window.STEAM_CHECKUP_DATA;
-  const STORAGE_KEY = "steam_page_checkup_v1";
+  const STORAGE_KEY = "steam_page_checkup_v2";
 
   function todayStr() {
     const d = new Date();
@@ -24,9 +24,11 @@
 
   function defaultState() {
     return {
-      gameTitle: "星塵咖啡館：地城外送",
+      gameTitle: "返校 Detention",
       activeTab: "capsule",
-      selectedGenre: "溫馨經營 / 種田模擬",
+      selectedGenre: "恐怖 / 懸疑驚悚",
+      gamePitch: "一款設定於 1960 年代台灣戒嚴時期的 2D 橫向捲軸心理恐怖解謎遊戲。你將操控學生在陰森詭譎的校園中探索、破解民俗謎題、逃離詭異怪物，並逐步揭開塵封的懸疑真相與感人結局。",
+      aiTagEval: null,
       nextFestDate: "2027-02-22",
       nextFestChecked: {
         "nf-1": true
@@ -49,8 +51,8 @@
         }
       },
       tags: [
-        "經營管理", "溫馨", "像素風格", "探索", "料理",
-        "奇幻", "劇情豐富", "橫向捲軸", "治癒", "資源管理", "單人", "獨立"
+        "心理恐怖", "解謎", "懸疑", "劇情豐富", "氛圍",
+        "恐怖", "橫向捲軸", "敘事驅動", "手繪風格", "2D", "單人", "獨立"
       ],
       checklistChecked: {
         "pos-1": true,
@@ -316,104 +318,62 @@
     c.height = 430;
     const ctx = c.getContext("2d");
 
-    // 溫暖奇幻夜景背景
+    // 陰森復古暗紅校園夜景背景
     const bg = ctx.createLinearGradient(0, 0, 920, 430);
-    bg.addColorStop(0, "#101a30");
-    bg.addColorStop(0.52, "#243154");
-    bg.addColorStop(1, "#5c3742");
+    bg.addColorStop(0, "#120c0e");
+    bg.addColorStop(0.55, "#2b1619");
+    bg.addColorStop(1, "#471c20");
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 920, 430);
 
-    // 暖橘光暈（咖啡店窗燈感）
-    const glow = ctx.createRadialGradient(690, 215, 20, 690, 215, 290);
-    glow.addColorStop(0, "rgba(255, 208, 122, 0.85)");
-    glow.addColorStop(0.4, "rgba(245, 146, 78, 0.35)");
-    glow.addColorStop(1, "rgba(245, 146, 78, 0)");
+    // 暗紅燈籠光暈
+    const glow = ctx.createRadialGradient(710, 195, 16, 710, 195, 290);
+    glow.addColorStop(0, "rgba(218, 72, 60, 0.72)");
+    glow.addColorStop(0.45, "rgba(138, 36, 30, 0.3)");
+    glow.addColorStop(1, "rgba(138, 36, 30, 0)");
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, 920, 430);
 
-    // 星星
-    ctx.fillStyle = "rgba(255,244,210,0.85)";
-    const stars = [
-      [80, 65, 2.5], [160, 42, 1.8], [240, 110, 2.2], [390, 58, 3],
-      [485, 92, 1.6], [835, 62, 2.5], [760, 120, 1.5], [120, 185, 1.6], [560, 48, 2.1]
-    ];
-    stars.forEach(([x, y, r]) => {
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    // 遠山剪影
-    ctx.fillStyle = "#162238";
-    ctx.beginPath();
-    ctx.moveTo(0, 355);
-    ctx.lineTo(140, 265);
-    ctx.lineTo(310, 330);
-    ctx.lineTo(480, 235);
-    ctx.lineTo(660, 310);
-    ctx.lineTo(820, 250);
-    ctx.lineTo(920, 320);
-    ctx.lineTo(920, 430);
-    ctx.lineTo(0, 430);
-    ctx.closePath();
-    ctx.fill();
-
-    // 咖啡杯主體（右方視覺焦點）
-    ctx.save();
-    ctx.translate(695, 240);
-    // 熱氣
-    ctx.strokeStyle = "rgba(255, 240, 210, 0.72)";
-    ctx.lineWidth = 10;
-    ctx.lineCap = "round";
-    for (let i = -1; i <= 1; i++) {
-      ctx.beginPath();
-      ctx.moveTo(i * 34, -75);
-      ctx.bezierCurveTo(i * 34 - 18, -115, i * 34 + 22, -140, i * 34, -172);
-      ctx.stroke();
+    // 教室窗格與走廊剪影
+    ctx.fillStyle = "rgba(10, 8, 9, 0.68)";
+    for (let x = 520; x < 900; x += 72) {
+      ctx.fillRect(x, 0, 12, 430);
     }
-    // 杯把
-    ctx.strokeStyle = "#f5e6cc";
-    ctx.lineWidth = 16;
-    ctx.beginPath();
-    ctx.arc(68, 0, 36, -Math.PI / 2, Math.PI / 2);
-    ctx.stroke();
-    // 杯身
-    ctx.fillStyle = "#f5e6cc";
-    ctx.beginPath();
-    ctx.roundRect(-72, -52, 144, 118, [12, 12, 46, 46]);
-    ctx.fill();
-    // 杯身星紋腰帶
-    ctx.fillStyle = "#e07a5f";
-    ctx.fillRect(-72, -8, 144, 24);
-    ctx.fillStyle = "#ffd166";
-    ctx.beginPath();
-    ctx.arc(0, 4, 8, 0, Math.PI * 2);
-    ctx.fill();
-    // 碟子
-    ctx.fillStyle = "#d9c6a9";
-    ctx.beginPath();
-    ctx.ellipse(0, 72, 102, 18, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillRect(500, 295, 420, 14);
+
+    // 紅紙條 / 符紙視覺焦點
+    ctx.save();
+    ctx.translate(715, 210);
+    ctx.rotate(0.06);
+    ctx.fillStyle = "#b83227";
+    ctx.fillRect(-38, -110, 76, 200);
+    ctx.strokeStyle = "#f2c89b";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(-32, -104, 64, 188);
+    ctx.fillStyle = "#180b0b";
+    ctx.font = "900 44px 'Noto Sans TC', serif";
+    ctx.textAlign = "center";
+    ctx.fillText("封", 0, -34);
+    ctx.fillText("條", 0, 44);
     ctx.restore();
 
     // 標題文字（高對比）
     ctx.save();
-    ctx.shadowColor = "rgba(0,0,0,0.65)";
-    ctx.shadowBlur = 18;
+    ctx.shadowColor = "rgba(0,0,0,0.85)";
+    ctx.shadowBlur = 20;
     ctx.shadowOffsetY = 6;
-    ctx.fillStyle = "#fff4dc";
-    ctx.font = "900 84px 'Noto Sans TC', sans-serif";
-    ctx.fillText("星塵咖啡館", 58, 195);
+    ctx.fillStyle = "#f5ede0";
+    ctx.font = "900 108px 'Noto Sans TC', sans-serif";
+    ctx.fillText("返校", 62, 206);
 
-    ctx.fillStyle = "#ffd166";
-    ctx.font = "700 40px 'Noto Sans TC', sans-serif";
-    ctx.fillText("地城外送 · STARDUST CAFE", 62, 260);
+    ctx.fillStyle = "#e05a4f";
+    ctx.font = "700 40px 'Inter', sans-serif";
+    ctx.fillText("DETENTION", 68, 266);
     ctx.restore();
 
     // 左下方點綴裝飾線
-    ctx.fillStyle = "#66c0f4";
-    ctx.fillRect(62, 286, 170, 5);
+    ctx.fillStyle = "#d9c2a3";
+    ctx.fillRect(68, 292, 180, 4);
 
     return c.toDataURL("image/png");
   }
@@ -604,7 +564,7 @@
       </defs>
       <rect width="240" height="90" fill="url(#g)"/>
       <circle cx="205" cy="45" r="42" fill="${item.accent}" opacity="0.22"/>
-      <text x="16" y="54" fill="${item.accent}" font-family="sans-serif" font-weight="800" font-size="22">${item.label}</text>
+      <text x="14" y="53" fill="${item.accent}" font-family="'Noto Sans TC', sans-serif" font-weight="800" font-size="${item.fontSize || 20}">${escapeHtml(item.label)}</text>
     </svg>`;
     return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
   }
@@ -616,8 +576,8 @@
     const userTitle = state.gameTitle || "你的遊戲名稱";
 
     const rows = [
-      { type: "comp", data: DATA.competitors[0] },
       { type: "user" },
+      { type: "comp", data: DATA.competitors[0] },
       { type: "comp", data: DATA.competitors[1] },
       { type: "comp", data: DATA.competitors[2] }
     ];
@@ -1380,7 +1340,9 @@
   // ==================== OVERALL SUMMARY ====================
   function updateOverallSummary() {
     const capScore = getCapsuleScore();
-    const tagScore = analyzeTags().score;
+    const structTagScore = analyzeTags().score;
+    const fitSummary = getActiveTagFitSummary();
+    const tagScore = fitSummary.hasEval ? Math.round(structTagScore * 0.4 + fitSummary.score * 0.6) : structTagScore;
     const items = getAllChecklistItems();
     const doneItems = items.filter((i) => !!state.checklistChecked[i.id]).length;
     const clScore = items.length ? Math.round((doneItems / items.length) * 100) : 0;
@@ -1415,7 +1377,7 @@
     document.getElementById("kpiCapsule").textContent = state.capsule.dataUrl ? `${capScore} 分` : "未上傳";
     setBar("kpiCapsuleBar", capScore);
 
-    document.getElementById("kpiTags").textContent = `${state.tags.length} / 20`;
+    document.getElementById("kpiTags").textContent = fitSummary.hasEval ? `契合 ${fitSummary.score}%` : `${state.tags.length} / 20`;
     setBar("kpiTagsBar", tagScore);
 
     document.getElementById("kpiChecklist").textContent = `${doneItems} / ${items.length}`;
@@ -1426,7 +1388,7 @@
 
     // 同步更新商店頁清單分數橫幅與本週行動清單
     updateChecklistScoreBanner(doneItems, items, clScore);
-    renderGenreChecklist();
+    renderTagFitSection();
     renderActionSheet();
   }
 
@@ -1457,7 +1419,46 @@
     }
   }
 
-  // ==================== GENRE TAG RECOMMENDER CHECKLIST ====================
+  // ==================== AI TAG THEME FIT EVALUATOR ====================
+  const GEMINI_KEY_STORAGE = "steam_checkup_gemini_key";
+  const GEMINI_MODEL_STORAGE = "steam_checkup_gemini_model";
+
+  const genreInputEl = document.getElementById("genreInput");
+  const gamePitchInputEl = document.getElementById("gamePitchInput");
+  const genreDatalist = document.getElementById("genrePresetList");
+  const genreQuickChips = document.getElementById("genreQuickChips");
+  const geminiKeyInputEl = document.getElementById("geminiKeyInput");
+  const geminiModelSelectEl = document.getElementById("geminiModelSelect");
+  const btnAnalyzeTagFit = document.getElementById("btnAnalyzeTagFit");
+
+  function getSavedGeminiKey() {
+    try { return (localStorage.getItem(GEMINI_KEY_STORAGE) || "").trim(); } catch { return ""; }
+  }
+  function getSavedGeminiModel() {
+    try { return localStorage.getItem(GEMINI_MODEL_STORAGE) || "gemini-2.5-flash"; } catch { return "gemini-2.5-flash"; }
+  }
+
+  geminiKeyInputEl.value = getSavedGeminiKey();
+  geminiModelSelectEl.value = getSavedGeminiModel();
+
+  document.getElementById("btnSaveGeminiKey").addEventListener("click", () => {
+    try {
+      localStorage.setItem(GEMINI_KEY_STORAGE, geminiKeyInputEl.value.trim());
+      localStorage.setItem(GEMINI_MODEL_STORAGE, geminiModelSelectEl.value);
+      showToast(geminiKeyInputEl.value.trim() ? "已儲存 Gemini API Key（僅存於本機瀏覽器）" : "已清除 Key，將使用免 Key 本機語意評估");
+      renderTagFitSection();
+    } catch {
+      showToast("瀏覽器阻擋 localStorage 儲存");
+    }
+  });
+
+  document.getElementById("btnClearGeminiKey").addEventListener("click", () => {
+    geminiKeyInputEl.value = "";
+    try { localStorage.removeItem(GEMINI_KEY_STORAGE); } catch {}
+    showToast("已清除 Gemini API Key，切回免 Key 本機語意評估");
+    renderTagFitSection();
+  });
+
   function findGenrePreset(inputStr) {
     const q = String(inputStr || "").trim().toLowerCase();
     if (!q) return null;
@@ -1472,26 +1473,14 @@
     return null;
   }
 
-  function getRecommendedGenreInfo() {
-    const raw = (state.selectedGenre || "").trim();
-    const matched = findGenrePreset(raw);
-    if (matched) {
-      return { label: matched.name, tags: matched.tags, isFallback: false };
-    }
-    if (!raw) {
-      return { label: "尚未輸入類型", tags: [], isFallback: false };
-    }
-    // 未直接命中時，給出一組實用的通用獨立遊戲核心結構標籤 + 使用者輸入詞
-    return {
-      label: raw,
-      tags: [raw, "獨立", "單人", "劇情豐富", "探索", "氛圍", "像素風格", "手繪風格", "高重玩性", "2D"],
-      isFallback: true
-    };
+  function getEvalSignature() {
+    return [
+      (state.gameTitle || "").trim(),
+      (state.selectedGenre || "").trim(),
+      (state.gamePitch || "").trim(),
+      (state.tags || []).join("|")
+    ].join("::");
   }
-
-  const genreInputEl = document.getElementById("genreInput");
-  const genreDatalist = document.getElementById("genrePresetList");
-  const genreQuickChips = document.getElementById("genreQuickChips");
 
   genreDatalist.innerHTML = DATA.genreTagPresets.map((p) => `<option value="${escapeHtml(p.name)}"></option>`).join("");
   genreQuickChips.innerHTML = DATA.genreTagPresets.map((p) =>
@@ -1503,115 +1492,409 @@
       state.selectedGenre = btn.dataset.genrePreset;
       genreInputEl.value = state.selectedGenre;
       saveState();
-      renderGenreChecklist();
+      if (!getSavedGeminiKey() && state.tags.length) {
+        state.aiTagEval = evaluateTagsLocally();
+        saveState();
+      }
+      renderTagFitSection();
       renderActionSheet();
     });
   });
 
-  document.getElementById("btnApplyGenre").addEventListener("click", () => {
-    const val = genreInputEl.value.trim();
-    if (!val) {
-      showToast("請先輸入遊戲類型，或點選下方快速類型");
-      return;
-    }
-    state.selectedGenre = val;
+  genreInputEl.addEventListener("input", () => {
+    state.selectedGenre = genreInputEl.value.trim();
     saveState();
-    renderGenreChecklist();
-    renderActionSheet();
-    const info = getRecommendedGenreInfo();
-    showToast(info.isFallback ? `已依「${val}」產生通用建議標籤` : `已載入「${info.label}」建議標籤`);
+    renderTagFitSection();
   });
 
-  genreInputEl.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      document.getElementById("btnApplyGenre").click();
-    }
+  gamePitchInputEl.addEventListener("input", () => {
+    state.gamePitch = gamePitchInputEl.value;
+    saveState();
+    renderTagFitSection();
   });
 
-  document.getElementById("btnSyncMissingGenreTags").addEventListener("click", () => {
-    const info = getRecommendedGenreInfo();
-    if (!info.tags.length) {
-      showToast("請先選擇或輸入遊戲類型");
-      return;
-    }
-    let added = 0;
-    let capped = false;
-    info.tags.forEach((tag) => {
-      if (state.tags.includes(tag)) return;
-      if (state.tags.length >= 20) {
-        capped = true;
-        return;
+  function evaluateTagsLocally() {
+    const contextRaw = `${state.gameTitle || ""} ${state.selectedGenre || ""} ${state.gamePitch || ""}`.trim();
+    const contextLower = contextRaw.toLowerCase();
+    const preset = findGenrePreset(state.selectedGenre);
+    const presetTags = preset ? preset.tags : [];
+    const rules = DATA.tagSemanticRules || {};
+
+    const results = state.tags.map((tag, idx) => {
+      const isTop5 = idx < 5;
+      const isBroad = DATA.broadTags.includes(tag);
+      const rule = rules[tag];
+      const tagLower = tag.toLowerCase();
+
+      const kwHits = rule ? rule.kw.filter((k) => contextLower.includes(k.toLowerCase())) : [];
+      const directMention = contextLower.includes(tagLower);
+      const inPreset = presetTags.includes(tag);
+      const textConflicts = rule ? rule.conflicts.filter((c) => contextLower.includes(c.toLowerCase())) : [];
+
+      const pairConflict = DATA.conflictPairs.find((p) =>
+        (p.a === tag && state.tags.includes(p.b)) || (p.b === tag && state.tags.includes(p.a))
+      );
+
+      let score = 50;
+      let status = "partial";
+      let reason = "";
+
+      if (textConflicts.length > 0 || pairConflict) {
+        score = pairConflict ? 22 : 25;
+        status = "mismatch";
+        reason = pairConflict
+          ? `與已設定的其他標籤衝突：${pairConflict.msg}`
+          : `遊戲簡介中出現「${textConflicts.slice(0, 2).join("、")}」，與「${tag}」調性可能矛盾，建議重新確認或移除。`;
+      } else if (directMention || kwHits.length >= 2 || (kwHits.length >= 1 && inPreset)) {
+        score = Math.min(98, 82 + kwHits.length * 4 + (inPreset ? 4 : 0));
+        status = "match";
+        const evidence = kwHits.length ? kwHits.slice(0, 3).join("、") : tag;
+        reason = `與主題高度相符（偵測到關鍵元素：${evidence}）。`;
+      } else if (kwHits.length === 1) {
+        score = 72;
+        status = "partial";
+        reason = `與「${kwHits[0]}」有關聯，但敘述證據還不夠強；若這是核心賣點建議寫進簡介。`;
+      } else if (inPreset) {
+        score = 68;
+        status = "partial";
+        reason = `符合「${preset.name}」常見標籤，但你的簡介未明確提及，請確認實際玩法確實包含此特色。`;
+      } else if (isBroad) {
+        score = 52;
+        status = "partial";
+        reason = `屬於通用大類標籤，本身不一定錯誤，但辨識度偏低。`;
+      } else if (!contextRaw) {
+        score = 50;
+        status = "partial";
+        reason = "尚未填寫遊戲簡介與類型，無法驗證主題契合度。";
+      } else {
+        score = 34;
+        status = "mismatch";
+        reason = `在遊戲名稱、類型與簡介中找不到明確線索支持「${tag}」，可能偏離核心主題或容易誤導玩家。`;
       }
-      state.tags.push(tag);
-      added++;
+
+      if (isBroad && isTop5 && status !== "mismatch") {
+        score = Math.max(40, score - 16);
+        status = "partial";
+        reason += "（放在前 5 權重區會稀釋推薦精準度，建議後移至第 6–20 區。）";
+      }
+
+      return { tag, rank: idx + 1, isTop5, isBroad, score, status, reason };
     });
-    saveState();
-    renderTags();
-    renderSteamSearchMock();
-    updateOverallSummary();
-    if (capped) showToast(`已補齊 ${added} 個標籤（達 Steam 20 個上限）`);
-    else if (added > 0) showToast(`已將 ${added} 個建議標籤加入清單`);
-    else showToast("此類型的建議標籤已全部設定！");
+
+    // 加權平均（前 5 標籤權重 1.5x）
+    let weightSum = 0;
+    let scoreSum = 0;
+    results.forEach((r) => {
+      const w = r.isTop5 ? 1.5 : 1;
+      weightSum += w;
+      scoreSum += r.score * w;
+    });
+    const overallScore = weightSum ? Math.round(scoreSum / weightSum) : 0;
+
+    // 找出高契合但還沒設定的建議補充標籤
+    const suggested = [];
+    Object.entries(rules).forEach(([tag, rule]) => {
+      if (state.tags.includes(tag)) return;
+      const hits = rule.kw.filter((k) => contextLower.includes(k.toLowerCase()));
+      const conflictHits = rule.conflicts.filter((c) => contextLower.includes(c.toLowerCase()));
+      if (conflictHits.length > 0) return;
+      const inPreset = presetTags.includes(tag);
+      const relevance = hits.length * 2 + (inPreset ? 1.5 : 0);
+      if (relevance >= 2) {
+        suggested.push({ tag, relevance, reason: hits.length ? `簡介提及「${hits.slice(0, 2).join("、")}」` : `常見於「${preset.name}」` });
+      }
+    });
+    suggested.sort((a, b) => b.relevance - a.relevance);
+
+    return {
+      engine: "local",
+      engineLabel: "本機語意評估（免 Key）",
+      signature: getEvalSignature(),
+      timestamp: todayStr(),
+      overallScore,
+      results,
+      suggested: suggested.slice(0, 6)
+    };
+  }
+
+  async function evaluateTagsWithGemini(apiKey, model) {
+    const prompt = [
+      "你是資深的 Steam 獨立遊戲行銷與商店頁顧問。",
+      "請根據以下遊戲資訊，逐一判定開發者目前設定的每個 Steam 標籤是否真的符合遊戲主題與前 5 核心權重策略。",
+      "",
+      `遊戲名稱：${state.gameTitle || "未命名遊戲"}`,
+      `遊戲類型：${state.selectedGenre || "未填寫"}`,
+      `遊戲主題與核心玩法簡介：${state.gamePitch || "未填寫"}`,
+      `目前設定的標籤（依序 #1 為最高權重，前 5 個最重要）：${state.tags.map((t, i) => `#${i + 1} ${t}`).join(", ")}`,
+      "",
+      "判定原則：",
+      "1. 不要無條件給高分；若標籤跟遊戲主題矛盾、缺乏簡介依據、或過於寬泛卻佔用前 5 核心位，請明確扣分並說明原因。",
+      "2. status 只能是 match（高度符合, >=80）、partial（部分符合或建議後移, 50-79）、mismatch（可能偏離主題或矛盾, <50）。",
+      "3. 請用繁體中文回答，每條 reason 控制在 1 句簡短具體說明。",
+      "4. 額外建議 0-6 個目前尚未設定但高度契合遊戲的 Steam 標籤。",
+      "",
+      "請嚴格回傳符合此格式的 JSON：",
+      '{"overallScore": 78, "results": [{"tag": "標籤名稱", "status": "match", "score": 90, "reason": "一句具體原因"}], "suggested": [{"tag": "建議標籤", "reason": "一句原因"}]}'
+    ].join("\n");
+
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.2,
+          responseMimeType: "application/json"
+        }
+      })
+    });
+
+    if (!res.ok) {
+      let errText = `HTTP ${res.status}`;
+      try {
+        const errData = await res.json();
+        if (errData.error && errData.error.message) errText = errData.error.message;
+      } catch {}
+      throw new Error(errText);
+    }
+
+    const data = await res.json();
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const parsed = JSON.parse(rawText);
+    const resultMap = new Map((parsed.results || []).map((r) => [r.tag, r]));
+
+    const results = state.tags.map((tag, idx) => {
+      const r = resultMap.get(tag) || {};
+      const score = Math.max(0, Math.min(100, Math.round(Number(r.score ?? 50))));
+      const status = ["match", "partial", "mismatch"].includes(r.status)
+        ? r.status
+        : (score >= 80 ? "match" : score >= 50 ? "partial" : "mismatch");
+      return {
+        tag,
+        rank: idx + 1,
+        isTop5: idx < 5,
+        isBroad: DATA.broadTags.includes(tag),
+        score,
+        status,
+        reason: r.reason || "已完成語意評估。"
+      };
+    });
+
+    const overallScore = Number.isFinite(Number(parsed.overallScore))
+      ? Math.max(0, Math.min(100, Math.round(Number(parsed.overallScore))))
+      : (results.length ? Math.round(results.reduce((s, r) => s + r.score, 0) / results.length) : 0);
+
+    return {
+      engine: "gemini",
+      engineLabel: `Gemini AI（${model}）`,
+      signature: getEvalSignature(),
+      timestamp: todayStr(),
+      overallScore,
+      results,
+      suggested: (parsed.suggested || []).filter((s) => s && s.tag && !state.tags.includes(s.tag)).slice(0, 6)
+    };
+  }
+
+  btnAnalyzeTagFit.addEventListener("click", async () => {
+    if (!state.tags.length) {
+      showToast("請先新增至少 1 個 Steam 標籤再進行判定");
+      return;
+    }
+    if (!(state.gamePitch || "").trim() && !(state.selectedGenre || "").trim()) {
+      showToast("請先填寫遊戲類型或主題簡介，AI 才能判定契合度");
+      return;
+    }
+
+    const apiKey = getSavedGeminiKey();
+    const model = getSavedGeminiModel();
+
+    if (!apiKey) {
+      state.aiTagEval = evaluateTagsLocally();
+      saveState();
+      renderTagFitSection();
+      renderActionSheet();
+      showToast("已完成本機語意評估（若要真實 LLM 語意判定，可於設定填入 Gemini Key）");
+      return;
+    }
+
+    const origText = btnAnalyzeTagFit.textContent;
+    btnAnalyzeTagFit.disabled = true;
+    btnAnalyzeTagFit.textContent = "Gemini AI 分析中…";
+    try {
+      state.aiTagEval = await evaluateTagsWithGemini(apiKey, model);
+      saveState();
+      renderTagFitSection();
+      renderActionSheet();
+      showToast("已完成 Gemini AI 標籤契合度判定！");
+    } catch (err) {
+      showToast(`Gemini 呼叫失敗：${err.message}（已保留先前結果）`);
+    } finally {
+      btnAnalyzeTagFit.disabled = false;
+      btnAnalyzeTagFit.textContent = origText;
+    }
   });
 
-  function renderGenreChecklist() {
-    const grid = document.getElementById("genreChecklistGrid");
-    if (!grid) return;
+  function getActiveTagFitSummary() {
+    if (!state.tags.length) return { score: 0, hasEval: false, matchCount: 0, partialCount: 0, mismatchCount: 0, engineLabel: "尚未設定標籤" };
+    // 若沒有任何判定結果且沒有 Key，自動先跑一次免 Key 本機評估
+    if (!state.aiTagEval && !getSavedGeminiKey()) {
+      state.aiTagEval = evaluateTagsLocally();
+    }
+    const ev = state.aiTagEval;
+    if (!ev || !ev.results || !ev.results.length) {
+      return { score: 0, hasEval: false, matchCount: 0, partialCount: 0, mismatchCount: 0, engineLabel: "待點擊判定" };
+    }
+    const matchCount = ev.results.filter((r) => r.status === "match").length;
+    const partialCount = ev.results.filter((r) => r.status === "partial").length;
+    const mismatchCount = ev.results.filter((r) => r.status === "mismatch").length;
+    return {
+      score: ev.overallScore || 0,
+      hasEval: true,
+      matchCount,
+      partialCount,
+      mismatchCount,
+      engineLabel: ev.engineLabel || "本機語意評估"
+    };
+  }
+
+  function renderTagFitSection() {
+    const resultsWrap = document.getElementById("tagFitResults");
+    if (!resultsWrap) return;
+
     if (document.activeElement !== genreInputEl) {
       genreInputEl.value = state.selectedGenre || "";
     }
-
+    if (document.activeElement !== gamePitchInputEl) {
+      gamePitchInputEl.value = state.gamePitch || "";
+    }
     genreQuickChips.querySelectorAll("[data-genre-preset]").forEach((btn) => {
       btn.classList.toggle("is-selected", btn.dataset.genrePreset === state.selectedGenre);
     });
 
-    const info = getRecommendedGenreInfo();
-    if (!info.tags.length) {
-      document.getElementById("genreCompletionPct").textContent = "0%";
-      document.getElementById("genreCompletionCount").textContent = "0 / 0 已設定";
-      document.getElementById("genreCompletionBar").style.width = "0%";
-      grid.innerHTML = `<div class="tag-empty-hint" style="grid-column:1/-1;">輸入遊戲類型或點選上方快速類型，即可列出建議設定的 Steam 標籤並追蹤完成百分比。</div>`;
+    if (!state.tags.length) {
+      document.getElementById("tagFitScorePct").textContent = "—";
+      document.getElementById("tagFitScorePct").style.color = "var(--text-muted)";
+      document.getElementById("tagFitEngineLabel").textContent = "尚未設定標籤";
+      document.getElementById("tagFitStaleHint").textContent = "請先在下方加入 Steam 標籤";
+      document.getElementById("tagFitScoreBar").style.width = "0%";
+      document.getElementById("tagFitSummaryPills").innerHTML = "";
+      resultsWrap.innerHTML = `<div class="tag-empty-hint">還沒有已設定的標籤。新增標籤後，點擊「AI 判定標籤契合度」逐一驗證是否符合遊戲主題。</div>`;
+      document.getElementById("tagFitSuggestedBox").hidden = true;
       return;
     }
 
-    const checkedCount = info.tags.filter((t) => state.tags.includes(t)).length;
-    const pct = Math.round((checkedCount / info.tags.length) * 100);
-    document.getElementById("genreCompletionPct").textContent = `${pct}%`;
-    document.getElementById("genreCompletionPct").style.color = pct >= 80 ? "var(--ok)" : pct >= 50 ? "var(--accent)" : "var(--warn)";
-    document.getElementById("genreCompletionCount").textContent = `${checkedCount} / ${info.tags.length} 已設定`;
-    document.getElementById("genreCompletionBar").style.width = `${pct}%`;
+    // 在免 Key 模式下，若內容變動就自動用本機語意引擎更新，保持即時反饋；有 Key 時僅提示重新點擊以避免浪費額度
+    const sig = getEvalSignature();
+    const hasKey = !!getSavedGeminiKey();
+    if ((!state.aiTagEval || (state.aiTagEval.engine === "local" && state.aiTagEval.signature !== sig)) && !hasKey) {
+      state.aiTagEval = evaluateTagsLocally();
+    }
 
-    grid.innerHTML = info.tags.map((tag) => {
-      const checked = state.tags.includes(tag);
+    const ev = state.aiTagEval;
+    const isStale = ev && ev.signature !== sig;
+
+    if (!ev || !ev.results) {
+      document.getElementById("tagFitScorePct").textContent = "—";
+      document.getElementById("tagFitEngineLabel").textContent = hasKey ? "已填 Gemini Key · 待判定" : "待判定";
+      document.getElementById("tagFitStaleHint").textContent = "點擊「AI 判定標籤契合度」開始分析";
+      document.getElementById("tagFitScoreBar").style.width = "0%";
+      document.getElementById("tagFitSummaryPills").innerHTML = "";
+      resultsWrap.innerHTML = `<div class="tag-empty-hint">已準備好使用 Gemini AI 進行語意判定，請點擊上方藍色按鈕開始。</div>`;
+      document.getElementById("tagFitSuggestedBox").hidden = true;
+      return;
+    }
+
+    const summary = getActiveTagFitSummary();
+    const pctEl = document.getElementById("tagFitScorePct");
+    pctEl.textContent = `${summary.score}%`;
+    pctEl.style.color = summary.score >= 80 ? "var(--ok)" : summary.score >= 55 ? "var(--warn)" : "var(--bad)";
+    document.getElementById("tagFitEngineLabel").textContent = summary.engineLabel;
+
+    const bar = document.getElementById("tagFitScoreBar");
+    bar.style.width = `${summary.score}%`;
+    bar.style.background = summary.score >= 80 ? "var(--ok)" : summary.score >= 55 ? "var(--warn)" : "var(--bad)";
+
+    document.getElementById("tagFitStaleHint").textContent = isStale
+      ? "⚠ 簡介或標籤已變更，請點擊重新判定以更新 AI 結果"
+      : `判定於 ${ev.timestamp || todayStr()}（平均主題契合度，無法靠手動勾選刷分）`;
+
+    document.getElementById("tagFitSummaryPills").innerHTML = `
+      <span class="badge ok">高度符合 ${summary.matchCount}</span>
+      <span class="badge warn">待確認 / 建議調整 ${summary.partialCount}</span>
+      <span class="badge bad">可能偏離主題 ${summary.mismatchCount}</span>`;
+
+    const statusLabelMap = { match: "高度符合", partial: "部分符合", mismatch: "可能偏離" };
+    const statusBadgeCls = { match: "ok", partial: "warn", mismatch: "bad" };
+
+    resultsWrap.innerHTML = ev.results.map((r) => {
+      const idx = state.tags.indexOf(r.tag);
+      const canDemote = idx >= 0 && idx < 5 && (r.isBroad || r.status !== "match") && state.tags.length > 5;
+      const canPromote = idx >= 5 && r.status === "match" && r.score >= 80;
+      const canRemove = idx >= 0 && r.status === "mismatch";
       return `
-        <label class="genre-tag-check ${checked ? "is-checked" : ""}">
-          <input type="checkbox" data-genre-tag="${escapeHtml(tag)}" ${checked ? "checked" : ""} />
-          <span>${escapeHtml(tag)}</span>
-        </label>`;
+        <div class="fit-card status-${r.status}">
+          <div>
+            <div class="fit-card-top">
+              <span class="tag-rank ${idx >= 0 && idx < 5 ? "top" : ""}">#${idx >= 0 ? idx + 1 : r.rank}</span>
+              <span class="fit-tag-name">${escapeHtml(r.tag)}</span>
+              <span class="badge ${statusBadgeCls[r.status] || ""}">${statusLabelMap[r.status] || "待確認"}</span>
+              <span class="fit-score-inline" style="color:${r.score >= 80 ? "var(--ok)" : r.score >= 55 ? "var(--warn)" : "var(--bad)"}">${r.score}%</span>
+            </div>
+            <p class="fit-reason">${escapeHtml(r.reason)}</p>
+          </div>
+          <div class="fit-card-actions">
+            ${canPromote ? `<button class="btn btn-secondary btn-sm" type="button" data-fit-act="promote" data-fit-tag="${escapeHtml(r.tag)}">升至前 5</button>` : ""}
+            ${canDemote ? `<button class="btn btn-secondary btn-sm" type="button" data-fit-act="demote" data-fit-tag="${escapeHtml(r.tag)}">移至後段</button>` : ""}
+            ${canRemove ? `<button class="btn btn-ghost btn-sm" style="color:var(--bad);" type="button" data-fit-act="remove" data-fit-tag="${escapeHtml(r.tag)}">移除</button>` : ""}
+          </div>
+        </div>`;
     }).join("");
 
-    grid.querySelectorAll("[data-genre-tag]").forEach((cb) => {
-      cb.addEventListener("change", () => {
-        const tag = cb.dataset.genreTag;
-        if (cb.checked) {
-          if (!state.tags.includes(tag)) {
-            if (state.tags.length >= 20) {
-              cb.checked = false;
-              showToast("已達 Steam 上限 20 個標籤，請先移除其他標籤");
-              return;
-            }
-            state.tags.push(tag);
-          }
-        } else {
-          state.tags = state.tags.filter((t) => t !== tag);
+    resultsWrap.querySelectorAll("[data-fit-act]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tag = btn.dataset.fitTag;
+        const act = btn.dataset.fitAct;
+        const idx = state.tags.indexOf(tag);
+        if (idx < 0) return;
+        if (act === "remove") state.tags.splice(idx, 1);
+        if (act === "demote") moveTag(idx, Math.min(state.tags.length - 1, 5));
+        if (act === "promote") moveTag(idx, 4);
+        if (act === "remove") {
+          saveState();
+          renderTags();
+          renderSteamSearchMock();
+          updateOverallSummary();
         }
-        saveState();
-        renderTags();
-        renderSteamSearchMock();
-        updateOverallSummary();
       });
     });
+
+    const sugBox = document.getElementById("tagFitSuggestedBox");
+    const sugWrap = document.getElementById("tagFitSuggestedWrap");
+    const sugList = (ev.suggested || []).filter((s) => !state.tags.includes(s.tag));
+    if (sugList.length) {
+      sugBox.hidden = false;
+      sugWrap.innerHTML = sugList.map((s) =>
+        `<button class="lib-chip" type="button" data-fit-add="${escapeHtml(s.tag)}" title="${escapeHtml(s.reason || "")}">+ ${escapeHtml(s.tag)} <span class="muted">(${escapeHtml(s.reason || "")})</span></button>`
+      ).join("");
+      sugWrap.querySelectorAll("[data-fit-add]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const tag = btn.dataset.fitAdd;
+          if (state.tags.length >= 20) {
+            showToast("已達 Steam 上限 20 個標籤");
+            return;
+          }
+          state.tags.push(tag);
+          saveState();
+          renderTags();
+          renderSteamSearchMock();
+          updateOverallSummary();
+          showToast(`已加入「${tag}」，${hasKey ? "點擊重新判定可更新分數" : "已重新評估主題契合度"}`);
+        });
+      });
+    } else {
+      sugBox.hidden = true;
+    }
   }
 
   // ==================== TAB 5: WEEKLY ACTION PLAN & NEXT FEST ====================
@@ -1724,9 +2007,7 @@
     const candidates = [];
     const c = state.capsule;
     const tagAudit = analyzeTags();
-    const genreInfo = getRecommendedGenreInfo();
-    const genreChecked = genreInfo.tags.filter((t) => state.tags.includes(t)).length;
-    const genrePct = genreInfo.tags.length ? Math.round((genreChecked / genreInfo.tags.length) * 100) : 0;
+    const fitSummary = getActiveTagFitSummary();
     const items = getAllChecklistItems();
     const undoneRequired = items.filter((i) => i.priority === "required" && !state.checklistChecked[i.id]);
     const nf = getNextFestStats();
@@ -1783,8 +2064,17 @@
       });
     }
 
-    // 4. 標籤健檢不足 / 前 5 寬泛
-    if (tagAudit.broadInTop5.length > 0) {
+    // 4. AI 標籤主題契合度不足 / 偏離 / 前 5 寬泛
+    if (fitSummary.mismatchCount > 0) {
+      candidates.push({
+        id: "act-tags-mismatch",
+        priority: 85,
+        tab: "tags",
+        tag: "AI 標籤判定",
+        title: `檢查並移除或修正 ${fitSummary.mismatchCount} 個可能偏離主題的標籤`,
+        reason: `AI 判定目前主題契合度為 ${fitSummary.score}%，偏離標籤會誤導 Steam 推薦演算法並拉低點擊轉換率。`
+      });
+    } else if (tagAudit.broadInTop5.length > 0) {
       candidates.push({
         id: "act-tags-broad",
         priority: 82,
@@ -1793,16 +2083,16 @@
         title: `將「${tagAudit.broadInTop5.slice(0, 2).join("、")}」移出前 5 核心標籤區`,
         reason: "前 5 個標籤直接影響「更多類似產品」演算法，改放具體子類型與核心玩法更能找到精準買家。"
       });
-    } else if (state.tags.length < 15 || (genreInfo.tags.length > 0 && genrePct < 80)) {
+    } else if (state.tags.length < 15 || (fitSummary.hasEval && fitSummary.score < 75)) {
       candidates.push({
         id: "act-tags-fill",
         priority: 76,
         tab: "tags",
         tag: "標籤健檢",
-        title: genreInfo.tags.length && genrePct < 80
-          ? `補齊「${genreInfo.label}」建議標籤（目前 ${genrePct}%）`
-          : `補齊 Steam 標籤至 15–20 個（目前 ${state.tags.length} / 20）`,
-        reason: "標籤涵蓋越完整，Steam 越容易把遊戲推薦給喜歡同類題材的玩家。"
+        title: fitSummary.hasEval && fitSummary.score < 75
+          ? `優化遊戲簡介與標籤排序，拉升 AI 契合度（目前 ${fitSummary.score}%）`
+          : `補齊高契合 Steam 標籤至 15–20 個（目前 ${state.tags.length} / 20）`,
+        reason: "標籤涵蓋越精準，Steam 越容易把遊戲推薦給喜歡同類題材的玩家。"
       });
     }
 
@@ -1890,7 +2180,9 @@
     document.getElementById("sheetDate").textContent = todayStr();
 
     const capScore = getCapsuleScore();
-    const tagScore = analyzeTags().score;
+    const structTagScore = analyzeTags().score;
+    const fitSummary = getActiveTagFitSummary();
+    const tagScore = fitSummary.hasEval ? Math.round(structTagScore * 0.4 + fitSummary.score * 0.6) : structTagScore;
     const items = getAllChecklistItems();
     const doneItems = items.filter((i) => !!state.checklistChecked[i.id]).length;
     const clScore = items.length ? Math.round((doneItems / items.length) * 100) : 0;
@@ -1990,9 +2282,6 @@
     });
 
     // Snapshot boxes
-    const genreInfo = getRecommendedGenreInfo();
-    const genreChecked = genreInfo.tags.filter((t) => state.tags.includes(t)).length;
-    const genrePct = genreInfo.tags.length ? Math.round((genreChecked / genreInfo.tags.length) * 100) : 0;
     const launchDays = getLaunchDaysLeft();
     const rem = Math.max(0, state.wishlist.target - state.wishlist.current);
     const reqWeekly = launchDays && launchDays > 0 && rem > 0 ? Math.ceil(rem / (launchDays / 7)) : 0;
@@ -2000,8 +2289,8 @@
     document.getElementById("snapCapsule").textContent = state.capsule.dataUrl ? `${capScore} 分` : "未上傳";
     document.getElementById("snapCapsuleSub").textContent = state.capsule.dataUrl ? `${state.capsule.width}×${state.capsule.height} · 對比 ${state.capsule.contrast}` : "建議先上傳測試 231×87";
 
-    document.getElementById("snapTags").textContent = `${tagScore} 分`;
-    document.getElementById("snapTagsSub").textContent = genreInfo.tags.length ? `類型建議完成 ${genrePct}%（${state.tags.length}/20）` : `已選 ${state.tags.length} / 20 個標籤`;
+    document.getElementById("snapTags").textContent = fitSummary.hasEval ? `${fitSummary.score}%` : `${tagScore} 分`;
+    document.getElementById("snapTagsSub").textContent = fitSummary.hasEval ? `符合 ${fitSummary.matchCount} · 偏離 ${fitSummary.mismatchCount}（${state.tags.length}/20）` : `已選 ${state.tags.length} / 20 個標籤`;
 
     document.getElementById("snapChecklist").textContent = `${clScore} 分`;
     const reqItems = items.filter((i) => i.priority === "required");
@@ -2033,7 +2322,7 @@
       `- 產生日期：${todayStr()}`,
       `- 總體健康度：**${total} / 100**`,
       `- 封面圖評分：${capScore} / 100（${state.capsule.dataUrl ? `${state.capsule.width}×${state.capsule.height}` : "尚未上傳"}）`,
-      `- Steam 標籤評分：${tagAudit.score} / 100（${state.tags.length} / 20 個）`,
+      `- Steam 標籤評分：${tagAudit.score} / 100（${state.tags.length} / 20 個 · AI 主題契合度：${getActiveTagFitSummary().hasEval ? `${getActiveTagFitSummary().score}%（${getActiveTagFitSummary().engineLabel}）` : "尚未判定"}）`,
       `  - 前 5 核心標籤：${state.tags.slice(0, 5).join("、") || "無"}`,
       `  - 完整標籤：${state.tags.join(", ") || "無"}`,
       `- 商店頁清單：${done.length} / ${items.length} 完成（${clScore}%）`,
