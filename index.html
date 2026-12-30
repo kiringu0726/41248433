@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Steam 商店頁健檢室 — 獨立遊戲發行前體檢工具</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <rect x="2" y="2" width="20" height="20" rx="5" fill="#1b2838" stroke="#66c0f4" stroke-width="1.5"/>
+              <path d="M6.5 13.5L9.5 16.5L13 10.5L17.5 10.5" stroke="#66c0f4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="17.5" cy="10.5" r="1.8" fill="#6bd07b"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">Steam 商店頁健檢室</h1>
+            <p class="brand-sub">獨立遊戲發行前體檢工具 · 本機自動儲存</p>
+          </div>
+        </div>
+
+        <div class="project-meta">
+          <label class="sr-only" for="gameTitleInput">遊戲名稱</label>
+          <input id="gameTitleInput" class="project-title-input" type="text" placeholder="輸入你的遊戲名稱…" />
+          <div class="header-actions">
+            <button id="btnExportReport" class="btn btn-secondary btn-sm" type="button" title="複製 Markdown 健檢報告">
+              <span>複製報告</span>
+            </button>
+            <button id="btnExportJson" class="btn btn-secondary btn-sm" type="button" title="匯出 JSON 備份">
+              <span>匯出備份</span>
+            </button>
+            <label class="btn btn-secondary btn-sm" title="匯入 JSON 備份">
+              <span>匯入</span>
+              <input id="inputImportJson" type="file" accept="application/json" hidden />
+            </label>
+            <button id="btnResetData" class="btn btn-ghost btn-sm" type="button" title="重設或清空資料">重設</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Health Summary Bar -->
+    <section class="summary-strip" aria-label="健檢總覽">
+      <div class="summary-inner">
+        <div class="score-widget">
+          <div class="score-ring" id="overallScoreRing" style="--score: 0;">
+            <div class="score-ring-inner">
+              <span class="score-value" id="overallScoreValue">0</span>
+              <span class="score-label">總分</span>
+            </div>
+          </div>
+          <div class="score-text">
+            <div class="score-grade" id="overallGradeText">準備開始健檢</div>
+            <div class="score-desc" id="overallSummaryHint">完成封面圖、標籤與清單檢查即可即時更新分數</div>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <button class="kpi-card" type="button" data-jump="capsule">
+            <span class="kpi-label">封面膠囊圖</span>
+            <span class="kpi-value" id="kpiCapsule">未上傳</span>
+            <span class="kpi-bar"><i id="kpiCapsuleBar"></i></span>
+          </button>
+          <button class="kpi-card" type="button" data-jump="tags">
+            <span class="kpi-label">Steam 標籤</span>
+            <span class="kpi-value" id="kpiTags">0 / 20</span>
+            <span class="kpi-bar"><i id="kpiTagsBar"></i></span>
+          </button>
+          <button class="kpi-card" type="button" data-jump="checklist">
+            <span class="kpi-label">商店頁清單</span>
+            <span class="kpi-value" id="kpiChecklist">0 / 0</span>
+            <span class="kpi-bar"><i id="kpiChecklistBar"></i></span>
+          </button>
+          <button class="kpi-card" type="button" data-jump="wishlist">
+            <span class="kpi-label">願望清單進度</span>
+            <span class="kpi-value" id="kpiWishlist">0</span>
+            <span class="kpi-bar"><i id="kpiWishlistBar"></i></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tab-nav" aria-label="功能分頁">
+      <div class="tab-nav-inner" role="tablist">
+        <button class="tab-btn is-active" role="tab" aria-selected="true" data-tab="capsule">
+          <span class="tab-dot"></span>縮圖可讀性測試
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="tags">
+          <span class="tab-dot"></span>標籤健檢
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="checklist">
+          <span class="tab-dot"></span>商店頁檢查清單
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="wishlist">
+          <span class="tab-dot"></span>願望清單儀表板
+        </button>
+        <button class="tab-btn tab-btn-action" role="tab" aria-selected="false" data-tab="action">
+          <span class="tab-dot"></span>本週行動清單
+          <span class="tab-pill-mini" id="navNextFestPill">Next Fest</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <!-- ==================== TAB 1: CAPSULE ART TESTER ==================== -->
+      <section class="panel is-active" id="panel-capsule" role="tabpanel">
+        <div class="panel-head">
+          <div>
+            <h2>封面圖（Capsule Art）縮圖清晰度檢查</h2>
+            <p>把你的 Header 或 Small Capsule 上傳進來，直接用 1:1 真實尺寸檢查在搜尋結果、特賣徽章遮擋、模糊瞇眼測試下是否仍能一眼認出書名與題材。</p>
+          </div>
+          <div class="inline-actions">
+            <button id="btnLoadSampleCapsule" class="btn btn-secondary btn-sm" type="button">使用範例封面圖</button>
+            <button id="btnClearCapsule" class="btn btn-ghost btn-sm" type="button">清除圖片</button>
+          </div>
+        </div>
+
+        <div class="capsule-top-grid">
+          <!-- Upload Dropzone -->
+          <div class="card upload-card">
+            <div class="dropzone" id="capsuleDropzone" tabindex="0" role="button" aria-label="上傳封面圖">
+              <input id="capsuleFileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+              <div class="dropzone-icon" aria-hidden="true">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <p class="dropzone-title">拖放圖片到此處、點擊選擇，或直接按 <kbd>Ctrl+V</kbd> 貼上</p>
+              <p class="dropzone-hint">建議尺寸：Header <strong>920×430</strong> / <strong>460×215</strong> 或 Small Capsule <strong>462×174</strong> / <strong>231×87</strong>（支援 PNG / JPG / WebP）</p>
+            </div>
+
+            <div class="capsule-controls">
+              <div class="control-row">
+                <label class="control-label" for="blurRange">
+                  <span>瞇眼模糊測試</span>
+                  <span class="mono" id="blurValueLabel">0.0 px</span>
+                </label>
+                <input id="blurRange" type="range" min="0" max="4" step="0.2" value="0" />
+              </div>
+
+              <div class="toggle-group">
+                <label class="toggle-chip">
+                  <input id="toggleGrayscale" type="checkbox" />
+                  <span>灰階對比</span>
+                </label>
+                <label class="toggle-chip">
+                  <input id="toggleBadges" type="checkbox" checked />
+                  <span>顯示 Steam 折扣/標籤遮擋</span>
+                </label>
+                <label class="toggle-chip">
+                  <input id="toggleSafeZone" type="checkbox" />
+                  <span>顯示安全框線</span>
+                </label>
+                <label class="toggle-chip">
+                  <input id="toggleZoom" type="checkbox" />
+                  <span>2× 放大檢視</span>
+                </label>
+              </div>
+
+              <div class="control-row">
+                <label class="control-label" for="badgeStyleSelect">模擬徽章類型</label>
+                <select id="badgeStyleSelect" class="select-input">
+                  <option value="discount">限時特賣 -25% + 價格</option>
+                  <option value="demo">DEMO 試玩標籤</option>
+                  <option value="new">新品上市 / 願望清單角標</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Automated Diagnostics -->
+          <div class="card">
+            <div class="card-head">
+              <h3>自動圖片診斷</h3>
+              <span class="badge" id="capsuleStatusBadge">等待上傳</span>
+            </div>
+
+            <div class="metrics-mini-grid">
+              <div class="metric-box">
+                <span class="metric-k">原始解析度</span>
+                <span class="metric-v mono" id="metricDim">—</span>
+              </div>
+              <div class="metric-box">
+                <span class="metric-k">長寬比</span>
+                <span class="metric-v mono" id="metricRatio">—</span>
+              </div>
+              <div class="metric-box">
+                <span class="metric-k">檔案大小</span>
+                <span class="metric-v mono" id="metricSize">—</span>
+              </div>
+              <div class="metric-box">
+                <span class="metric-k">明暗對比度</span>
+                <span class="metric-v mono" id="metricContrast">—</span>
+              </div>
+              <div class="metric-box">
+                <span class="metric-k">邊緣細節度</span>
+                <span class="metric-v mono" id="metricSharpness">—</span>
+              </div>
+              <div class="metric-box">
+                <span class="metric-k">色彩飽和度</span>
+                <span class="metric-v mono" id="metricSaturation">—</span>
+              </div>
+            </div>
+
+            <ul class="diag-list" id="capsuleDiagList">
+              <li class="diag-item info">請上傳一張封面圖，系統會自動計算解析度、長寬比、對比度與裁切風險。</li>
+            </ul>
+
+            <div class="self-check-box">
+              <h4>快速人工目測檢核（勾選計入封面分）</h4>
+              <label class="check-row">
+                <input type="checkbox" data-capsule-check="titleReadable" />
+                <span>縮到 <code>231×87</code> 時，遊戲標題仍能 1 秒內讀清楚</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" data-capsule-check="genreClear" />
+                <span>不看標題也能大概猜出遊戲類型或核心氛圍</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" data-capsule-check="noCornerBlock" />
+                <span>右下角折扣標籤 / 左上角角標沒有擋住主體或文字</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" data-capsule-check="standsOut" />
+                <span>在下方搜尋結果列表中，比相鄰遊戲更吸睛</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- True-Size Previews -->
+        <div class="card section-spacer">
+          <div class="card-head">
+            <h3>真實 Steam 膠囊尺寸對照</h3>
+            <span class="muted small">預設為 1:1 CSS 像素尺寸；可切換「2× 放大檢視」檢查邊緣細節</span>
+          </div>
+          <div class="capsule-stage" id="capsuleStage">
+            <div class="cap-item">
+              <div class="cap-label">
+                <strong>Header Capsule（商店頁右上主視覺）</strong>
+                <span class="mono">460 × 215 px</span>
+              </div>
+              <div class="cap-frame cap-header" data-w="460" data-h="215">
+                <img class="cap-img" alt="Header capsule preview" />
+                <div class="cap-empty">尚未上傳封面圖</div>
+                <div class="cap-safe-zone"></div>
+                <div class="cap-badge-layer"></div>
+              </div>
+            </div>
+
+            <div class="cap-item">
+              <div class="cap-label">
+                <strong>Small Capsule（搜尋結果、暢銷榜、標籤列表）</strong>
+                <span class="mono">231 × 87 px · 最關鍵</span>
+              </div>
+              <div class="cap-frame cap-small" data-w="231" data-h="87">
+                <img class="cap-img" alt="Small capsule preview" />
+                <div class="cap-empty">231×87</div>
+                <div class="cap-safe-zone"></div>
+                <div class="cap-badge-layer"></div>
+              </div>
+            </div>
+
+            <div class="cap-item">
+              <div class="cap-label">
+                <strong>Search Dropdown（搜尋下拉小縮圖）</strong>
+                <span class="mono">120 × 45 px · 極限測試</span>
+              </div>
+              <div class="cap-frame cap-tiny" data-w="120" data-h="45">
+                <img class="cap-img" alt="Tiny capsule preview" />
+                <div class="cap-empty">120×45</div>
+                <div class="cap-safe-zone"></div>
+                <div class="cap-badge-layer"></div>
+              </div>
+            </div>
+
+            <div class="cap-item">
+              <div class="cap-label">
+                <strong>Wishlist Row（願望清單頁縮圖）</strong>
+                <span class="mono">292 × 136 px</span>
+              </div>
+              <div class="cap-frame cap-wish" data-w="292" data-h="136">
+                <img class="cap-img" alt="Wishlist capsule preview" />
+                <div class="cap-empty">292×136</div>
+                <div class="cap-safe-zone"></div>
+                <div class="cap-badge-layer"></div>
+              </div>
+            </div>
+
+            <div class="cap-item">
+              <div class="cap-label">
+                <strong>Library / Vertical（直式海報預覽裁切）</strong>
+                <span class="mono">180 × 270 px</span>
+              </div>
+              <div class="cap-frame cap-vertical" data-w="180" data-h="270">
+                <img class="cap-img" alt="Vertical capsule preview" />
+                <div class="cap-empty">直式建議另做</div>
+                <div class="cap-safe-zone"></div>
+              </div>
+              <p class="cap-note">※ 若直接套用橫圖會嚴重裁切，提醒另外設計 600×900 直式封面。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Steam Search List Context Mockup -->
+        <div class="card section-spacer">
+          <div class="card-head">
+            <h3>模擬 Steam 搜尋列表（競品同框對比）</h3>
+            <span class="muted small">真實情境中，你的 120×45 縮圖會夾在幾十款深色背景遊戲之間</span>
+          </div>
+          <div class="steam-search-mock" id="steamSearchMock">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: TAG AUDIT ==================== -->
+      <section class="panel" id="panel-tags" role="tabpanel">
+        <div class="panel-head">
+          <div>
+            <h2>Steam 標籤檢查與前 5 權重模擬</h2>
+            <p>Steam 最多可設定 <strong>20 個標籤</strong>，但<strong>前 5 個標籤</strong>對「更多類似產品」與探索佇列演算法影響最大。拖曳卡片或點擊箭頭調整排序，即時檢查是否太寬泛或互相衝突。</p>
+          </div>
+          <div class="inline-actions">
+            <button id="btnCopyTags" class="btn btn-secondary btn-sm" type="button">複製標籤清單</button>
+            <button id="btnClearTags" class="btn btn-ghost btn-sm" type="button">清空標籤</button>
+          </div>
+        </div>
+
+        <div class="tags-layout">
+          <div class="tags-main-col">
+            <!-- Genre Tag Recommender Checklist -->
+            <div class="card genre-card section-spacer-bottom">
+              <div class="card-head">
+                <div>
+                  <h3>依遊戲類型檢查建議標籤</h3>
+                  <p class="muted small" style="margin:2px 0 0;">輸入你的遊戲類型，自動列出建議設定的 Steam 標籤；勾選已設定項目即可即時計算完成百分比，並自動同步至下方標籤清單。</p>
+                </div>
+                <div class="genre-pct-badge" id="genrePctBadgeWrap">
+                  <span class="mono genre-pct-num" id="genreCompletionPct">0%</span>
+                  <span class="muted small" id="genreCompletionCount">0 / 0 已設定</span>
+                </div>
+              </div>
+
+              <div class="genre-input-row">
+                <input id="genreInput" class="text-input" list="genrePresetList" type="text" placeholder="輸入遊戲類型（例如：Roguelike、溫馨經營、恐怖、卡牌、類銀河戰士惡魔城…）" />
+                <datalist id="genrePresetList"></datalist>
+                <button id="btnApplyGenre" class="btn btn-primary" type="button">產生建議標籤</button>
+                <button id="btnSyncMissingGenreTags" class="btn btn-secondary" type="button" title="把尚未勾選的建議標籤加入清單">補齊未設標籤</button>
+              </div>
+
+              <div class="genre-quick-chips" id="genreQuickChips"></div>
+
+              <div class="genre-progress-track">
+                <i id="genreCompletionBar" style="width:0%"></i>
+              </div>
+
+              <div class="genre-checklist-grid" id="genreChecklistGrid"></div>
+            </div>
+
+            <!-- Add / Paste Tags -->
+            <div class="card">
+              <div class="card-head">
+                <h3>新增或批次貼上標籤</h3>
+                <span class="badge mono" id="tagCountBadge">0 / 20</span>
+              </div>
+              <div class="tag-input-row">
+                <input id="tagInput" class="text-input" type="text" placeholder="輸入標籤（如：類銀河戰士惡魔城）或貼上逗號分隔的清單…" />
+                <button id="btnAddTag" class="btn btn-primary" type="button">加入</button>
+              </div>
+              <p class="field-hint">支援逗號、頓號、分號或換行批次貼上；也可直接從下方分類快速點擊加入。</p>
+
+              <!-- Active Ranked Tags -->
+              <div class="ranked-tags-wrap">
+                <div class="ranked-section-label">
+                  <span>前 5 核心權重區</span>
+                  <span class="muted small">決定 Steam 把你推薦給誰</span>
+                </div>
+                <div class="tag-list top5-list" id="top5TagList"></div>
+
+                <div class="ranked-section-label spacer-top">
+                  <span>第 6–20 補充標籤區</span>
+                  <span class="muted small">補充題材、視角、美術與玩家數</span>
+                </div>
+                <div class="tag-list rest-list" id="restTagList"></div>
+              </div>
+            </div>
+
+            <!-- Quick Pick Library -->
+            <div class="card section-spacer">
+              <div class="card-head">
+                <h3>常用獨立遊戲標籤庫</h3>
+                <input id="tagLibFilter" class="search-mini" type="text" placeholder="篩選標籤…" />
+              </div>
+              <div id="tagLibrary" class="tag-library"></div>
+            </div>
+          </div>
+
+          <!-- Tag Diagnostics Sidebar -->
+          <aside class="tags-side-col">
+            <div class="card sticky-card">
+              <div class="card-head">
+                <h3>標籤健檢結果</h3>
+                <span class="badge mono" id="tagScoreBadge">0 分</span>
+              </div>
+              <div class="score-mini-bar">
+                <i id="tagScoreBar"></i>
+              </div>
+              <ul class="diag-list" id="tagDiagList"></ul>
+
+              <div class="suggested-tags-box" id="suggestedTagsBox" hidden>
+                <h4>建議可補充的關聯標籤</h4>
+                <div class="chip-wrap" id="suggestedTagsWrap"></div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: STORE PAGE CHECKLIST ==================== -->
+      <section class="panel" id="panel-checklist" role="tabpanel">
+        <div class="panel-head">
+          <div>
+            <h2>商店頁公開前健檢清單</h2>
+            <p>涵蓋核心定位、膠囊與截圖、預告片前 5 秒、商店文案轉換與發行節奏。點開每一項可看「避坑提醒」，也可以新增你團隊專屬的檢查項目。</p>
+          </div>
+          <div class="inline-actions">
+            <button id="btnCheckAllVisible" class="btn btn-secondary btn-sm" type="button">展開所有說明</button>
+          </div>
+        </div>
+
+        <!-- Checklist Score Banner -->
+        <div class="card checklist-score-banner">
+          <div class="cl-score-left">
+            <div class="cl-score-circle" id="checklistScoreCircle" style="--score:0;">
+              <span class="mono" id="checklistScoreValue">0</span>
+            </div>
+            <div>
+              <div class="cl-score-title">商店頁完成分數：<strong class="mono" id="checklistScoreText">0 / 100 分</strong></div>
+              <div class="muted small" id="checklistScoreSub">已完成 0 / 0 項（必要項目已完成 0 / 0 項）</div>
+            </div>
+          </div>
+          <div class="cl-score-right">
+            <div class="cl-score-bar-track"><i id="checklistScoreBar" style="width:0%"></i></div>
+            <span class="badge" id="checklistScoreBadge">待加強</span>
+          </div>
+        </div>
+
+        <!-- Filters & Custom Add -->
+        <div class="card checklist-toolbar">
+          <div class="filter-pills" id="checklistFilters">
+            <button class="pill is-active" data-filter="all" type="button">全部</button>
+            <button class="pill" data-filter="todo" type="button">未完成</button>
+            <button class="pill" data-filter="required" type="button">必要項目</button>
+            <button class="pill" data-filter="done" type="button">已完成</button>
+          </div>
+          <div class="checklist-search-wrap">
+            <input id="checklistSearch" class="search-mini" type="text" placeholder="搜尋檢查項目…" />
+          </div>
+        </div>
+
+        <!-- Custom item form -->
+        <div class="card add-custom-item">
+          <form id="customItemForm" class="custom-form-row">
+            <input id="customItemText" class="text-input" type="text" placeholder="新增自訂檢查項目（例如：確認繁中字型授權、補上 Twitch 掉寶文案…）" />
+            <select id="customItemCategory" class="select-input">
+              <option value="positioning">核心定位</option>
+              <option value="visuals">視覺與宣傳</option>
+              <option value="copy">文案與轉換</option>
+              <option value="localization">語系與審核</option>
+              <option value="launch">行銷與發行</option>
+            </select>
+            <select id="customItemPriority" class="select-input">
+              <option value="required">必要</option>
+              <option value="recommended" selected>建議</option>
+              <option value="bonus">加分</option>
+            </select>
+            <button class="btn btn-primary" type="submit">新增項目</button>
+          </form>
+        </div>
+
+        <div id="checklistContainer" class="checklist-groups"></div>
+      </section>
+
+      <!-- ==================== TAB 4: WISHLIST TRACKER ==================== -->
+      <section class="panel" id="panel-wishlist" role="tabpanel">
+        <div class="panel-head">
+          <div>
+            <h2>願望清單進度條與發售里程碑</h2>
+            <p>輸入目前的願望清單數與目標，追蹤距離「熱門即將發行」門檻區間還有多遠，並用每日新增紀錄推估發售前是否能順利達標。</p>
+          </div>
+        </div>
+
+        <!-- Hero Progress Card -->
+        <div class="card wishlist-hero">
+          <div class="wishlist-hero-top">
+            <div>
+              <span class="muted small">目前願望清單數</span>
+              <div class="wl-big-number mono" id="wlCurrentDisplay">0</div>
+              <div class="wl-sub-status" id="wlMilestoneStatus">下一個里程碑：1,000（社群萌芽）</div>
+            </div>
+            <div class="wl-hero-right">
+              <div class="wl-stat-pill">
+                <span class="muted small">距離目標</span>
+                <strong class="mono" id="wlRemainingDisplay">0</strong>
+              </div>
+              <div class="wl-stat-pill">
+                <span class="muted small">預計發售剩餘</span>
+                <strong class="mono" id="wlDaysLeftDisplay">—</strong>
+              </div>
+              <div class="wl-stat-pill is-accent-pill">
+                <span class="muted small">每週需新增</span>
+                <strong class="mono" id="wlRequiredWeeklyDisplay">—</strong>
+              </div>
+              <div class="wl-stat-pill">
+                <span class="muted small">達標需日均</span>
+                <strong class="mono" id="wlRequiredDailyDisplay">—</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Progress Bar with Milestones -->
+          <div class="milestone-track-wrap">
+            <div class="milestone-bar">
+              <div class="milestone-fill" id="wlMainProgressFill" style="width: 0%;"></div>
+              <div class="milestone-marker" style="left: 10%" title="1,000"><span>1k</span></div>
+              <div class="milestone-marker" style="left: 25%" title="5,000"><span>5k</span></div>
+              <div class="milestone-marker is-key" style="left: 40%" title="10,000（熱門即將發行門檻區）"><span>10k ★</span></div>
+              <div class="milestone-marker" style="left: 60%" title="25,000"><span>25k</span></div>
+              <div class="milestone-marker" style="left: 80%" title="50,000"><span>50k</span></div>
+              <div class="milestone-marker" style="left: 100%" title="100,000"><span>100k</span></div>
+            </div>
+            <div class="milestone-scale-legend">
+              <span>採用分段視覺刻度，讓你從 0 到 1,000 也能清楚看到推進感；10,000 為常見「熱門即將發行」參考門檻。</span>
+            </div>
+          </div>
+
+          <!-- Target progress bar -->
+          <div class="target-bar-wrap">
+            <div class="target-bar-meta">
+              <span>對自訂目標進度（目標 <strong class="mono" id="wlTargetDisplay">10,000</strong>）</span>
+              <span class="mono" id="wlTargetPercent">0%</span>
+            </div>
+            <div class="target-bar">
+              <i id="wlTargetBarFill" style="width: 0%"></i>
+            </div>
+          </div>
+        </div>
+
+        <div class="wishlist-grid">
+          <!-- Parameters -->
+          <div class="card">
+            <div class="card-head">
+              <h3>數值與發售時程設定</h3>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="wlCurrentInput">目前願望清單</label>
+                <input id="wlCurrentInput" class="text-input mono" type="number" min="0" step="1" />
+              </div>
+              <div class="field">
+                <label for="wlTargetInput">發售目標數量</label>
+                <input id="wlTargetInput" class="text-input mono" type="number" min="100" step="100" />
+              </div>
+              <div class="field">
+                <label for="wlLaunchDateInput">預計發售日期</label>
+                <input id="wlLaunchDateInput" class="text-input" type="date" />
+              </div>
+              <div class="field">
+                <label for="wlDailyVelocityInput">目前預估日均新增</label>
+                <input id="wlDailyVelocityInput" class="text-input mono" type="number" min="0" step="1" placeholder="自動依紀錄估算" />
+              </div>
+            </div>
+
+            <div class="projection-box" id="wlProjectionBox">
+              <!-- Populated by JS -->
+            </div>
+
+            <div class="sales-estimate-box">
+              <div class="sales-head">
+                <h4>首週銷量粗估（依目前發售預估值）</h4>
+                <span class="muted small">僅供獨立遊戲經驗範圍參考</span>
+              </div>
+              <div class="sales-cards">
+                <div class="sales-card">
+                  <span>保守 (0.15×)</span>
+                  <strong class="mono" id="estLow">—</strong>
+                </div>
+                <div class="sales-card highlight">
+                  <span>基準 (0.25×)</span>
+                  <strong class="mono" id="estMid">—</strong>
+                </div>
+                <div class="sales-card">
+                  <span>樂觀 (0.40×)</span>
+                  <strong class="mono" id="estHigh">—</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Trend Chart & Snapshot Log -->
+          <div class="card">
+            <div class="card-head">
+              <h3>成長紀錄與趨勢圖</h3>
+              <span class="muted small" id="wlVelocitySourceLabel">尚無多筆紀錄</span>
+            </div>
+
+            <div class="chart-wrap">
+              <svg id="wlTrendChart" viewBox="0 0 560 180" aria-label="願望清單趨勢圖"></svg>
+            </div>
+
+            <form id="wlLogForm" class="wl-log-form">
+              <input id="wlLogDate" class="text-input" type="date" required />
+              <input id="wlLogCount" class="text-input mono" type="number" min="0" placeholder="當日總數" required />
+              <input id="wlLogNote" class="text-input" type="text" placeholder="事件備註（如：新品節、發布預告）" />
+              <button class="btn btn-primary" type="submit">記錄</button>
+            </form>
+
+            <div class="wl-log-list" id="wlLogList"></div>
+          </div>
+        </div>
+
+        <!-- Milestone Cards -->
+        <div class="card section-spacer">
+          <div class="card-head">
+            <h3>獨立遊戲里程碑解鎖狀態</h3>
+          </div>
+          <div class="milestone-cards" id="wlMilestoneCards"></div>
+        </div>
+      </section>
+      <!-- ==================== TAB 5: WEEKLY ACTION PLAN & NEXT FEST ==================== -->
+      <section class="panel" id="panel-action" role="tabpanel">
+        <div class="panel-head no-print">
+          <div>
+            <h2>本週行動清單（一頁重點摘要）</h2>
+            <p>自動綜合你的縮圖、標籤、商店頁清單、願望清單增速與 Next Fest 倒數，挑出<strong>本週最重要的 3 件事</strong>，方便團隊對齊或直接列印。</p>
+          </div>
+          <div class="inline-actions">
+            <button id="btnCopyWeeklyPlan" class="btn btn-secondary btn-sm" type="button">複製本週清單</button>
+            <button id="btnPrintWeeklyPlan" class="btn btn-primary btn-sm" type="button">列印一頁報告</button>
+          </div>
+        </div>
+
+        <div class="action-sheet" id="actionSheet">
+          <!-- Print-only header -->
+          <div class="sheet-header">
+            <div>
+              <div class="sheet-eyebrow">STEAM 商店頁健檢室 · 本週一頁行動清單</div>
+              <h2 class="sheet-title" id="sheetGameTitle">未命名遊戲</h2>
+            </div>
+            <div class="sheet-meta-right">
+              <div><span class="muted small">更新日期</span> <strong class="mono" id="sheetDate">—</strong></div>
+              <div><span class="muted small">整體總分</span> <strong class="mono" id="sheetOverallScore">0 / 100</strong></div>
+            </div>
+          </div>
+
+          <!-- Top 3 Actions -->
+          <div class="card action-top3-card">
+            <div class="card-head">
+              <h3>本週最重要的 3 件事</h3>
+              <span class="badge mono" id="top3DoneBadge">已完成 0 / 3</span>
+            </div>
+            <div class="top3-list" id="top3ActionsList"></div>
+          </div>
+
+          <!-- Next Fest Countdown & Pre-Event Checklist -->
+          <div class="card nextfest-card section-spacer">
+            <div class="nextfest-top">
+              <div>
+                <div class="nf-eyebrow">
+                  <span class="badge warn" id="nfPhaseBadge">籌備期</span>
+                  <span class="muted small">Steam Next Fest 新品節倒數</span>
+                </div>
+                <div class="nf-countdown-line">
+                  <strong class="mono nf-big-days" id="nfDaysLeft">—</strong>
+                  <span class="nf-unit" id="nfWeeksLeftLabel">天</span>
+                </div>
+                <p class="nf-reminder" id="nfReminderText">設定 Next Fest 活動日期後，系統會自動提醒目前階段該完成的重點。</p>
+              </div>
+              <div class="nf-date-ctrl no-print">
+                <label for="nextFestDateInput" class="muted small">預計 Next Fest 開始日</label>
+                <input id="nextFestDateInput" class="text-input mono" type="date" />
+                <span class="nf-hint">※ 預設為 2027 年 2 月參考檔期，請以 Steamworks 官方公告日期為準。</span>
+              </div>
+            </div>
+
+            <div class="nf-progress-wrap">
+              <div class="target-bar-meta">
+                <span>活動前必備項目完成進度</span>
+                <span class="mono" id="nfChecklistProgressText">0 / 6（0%）</span>
+              </div>
+              <div class="target-bar">
+                <i id="nfChecklistBar" style="width:0%"></i>
+              </div>
+            </div>
+
+            <div class="nf-checklist-grid" id="nextFestChecklist"></div>
+          </div>
+
+          <!-- One-page Snapshot Strip -->
+          <div class="snapshot-grid section-spacer">
+            <div class="snap-box">
+              <span class="muted small">縮圖可讀性</span>
+              <strong class="mono" id="snapCapsule">—</strong>
+              <span class="snap-sub" id="snapCapsuleSub">尚未上傳封面圖</span>
+            </div>
+            <div class="snap-box">
+              <span class="muted small">標籤健檢</span>
+              <strong class="mono" id="snapTags">—</strong>
+              <span class="snap-sub" id="snapTagsSub">尚未選擇類型</span>
+            </div>
+            <div class="snap-box">
+              <span class="muted small">商店頁清單</span>
+              <strong class="mono" id="snapChecklist">—</strong>
+              <span class="snap-sub" id="snapChecklistSub">待完成必要項目</span>
+            </div>
+            <div class="snap-box">
+              <span class="muted small">願望清單每週目標</span>
+              <strong class="mono" id="snapWishlistWeekly">—</strong>
+              <span class="snap-sub" id="snapWishlistSub">目前 0 / 目標 0</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <span>Steam 商店頁健檢室 · 所有資料與上傳的封面圖僅保留於你的瀏覽器本機，不會上傳至任何伺服器。</span>
+        <span class="muted">本工具與 Valve / Steam 無隸屬關係；願望清單轉化倍率為業界經驗參考區間。</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
