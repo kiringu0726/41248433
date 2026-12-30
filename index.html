@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=4" />
 </head>
 <body>
   <div class="app-shell">
@@ -467,16 +467,52 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 3: STORE PAGE CHECKLIST ==================== -->
+      <!-- ==================== TAB 3: STORE PAGE CHECKLIST (AI FILE AUDIT) ==================== -->
       <section class="panel" id="panel-checklist" role="tabpanel">
         <div class="panel-head">
           <div>
-            <h2>商店頁公開前健檢清單</h2>
-            <p>涵蓋核心定位、膠囊與截圖、預告片前 5 秒、商店文案轉換與發行節奏。點開每一項可看「避坑提醒」，也可以新增你團隊專屬的檢查項目。</p>
+            <h2>商店頁公開前健檢清單（AI 檔案自動判定）</h2>
+            <p>不再靠手動勾選刷分！上傳你的遊戲相關檔案（封面膠囊圖、截圖、動態 GIF、預告片影片、商店文案 `.txt/.md`、Demo 壓縮檔或 Press Kit），由 AI 自動讀取尺寸、時長、對比度與文字內容，逐項判定是否通過。</p>
           </div>
           <div class="inline-actions">
             <button id="btnCheckAllVisible" class="btn btn-secondary btn-sm" type="button">展開所有說明</button>
           </div>
+        </div>
+
+        <!-- AI File Upload & Audit Hub -->
+        <div class="card audit-hub-card section-spacer-bottom">
+          <div class="card-head">
+            <div>
+              <h3>上傳遊戲與商店頁檔案</h3>
+              <p class="muted small" style="margin:2px 0 0;">支援多檔拖放或直接選擇整個資料夾；所有檔案僅在瀏覽器本機解析中繼資料與文字內容，不會上傳到伺服器。</p>
+            </div>
+            <span class="badge" id="checklistEngineLabel">待分析</span>
+          </div>
+
+          <div class="dropzone audit-dropzone" id="auditDropzone" tabindex="0" role="button" aria-label="上傳遊戲商店頁相關檔案">
+            <input id="auditFileInput" type="file" multiple hidden />
+            <input id="auditFolderInput" type="file" webkitdirectory multiple hidden />
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
+                <path d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <p class="dropzone-title">拖放多個檔案到此處，或點擊選擇檔案</p>
+            <p class="dropzone-hint">可上傳：PNG/JPG/WebP（封面／截圖）、GIF、MP4/WebM/MOV（預告片）、TXT/MD/JSON/CSV（文案與系統需求）、ZIP/EXE/PDF（Demo 建置與素材）</p>
+          </div>
+
+          <div class="ai-action-row">
+            <button id="btnRunChecklistAI" class="btn btn-primary" type="button">AI 判定上傳檔案</button>
+            <button id="btnPickAuditFolder" class="btn btn-secondary btn-sm" type="button">選擇整個資料夾</button>
+            <button id="btnLoadSampleAuditFiles" class="btn btn-secondary btn-sm" type="button">載入示範檔案組合</button>
+            <button id="btnClearAuditFiles" class="btn btn-ghost btn-sm" type="button">清空檔案</button>
+            <span class="muted small" id="auditFileSummaryText">已載入 0 個檔案</span>
+          </div>
+
+          <div class="audit-file-list" id="auditFileList"></div>
+          <p class="field-hint" style="margin-top:10px;">
+            提示：若已在「標籤健檢 → AI 引擎設定」填入 Google Gemini API Key，按「AI 判定上傳檔案」會將<strong>檔案中繼資料與文字檔內容摘要</strong>（不會傳送大型影片或執行檔）交給 Gemini 判定；未填 Key 時則使用本機自動分析引擎。無法單靠檔案判斷的項目（如 Valve 審核工作日）會誠實標示「需補充資訊」。
+          </p>
         </div>
 
         <!-- Checklist Score Banner -->
@@ -486,23 +522,26 @@
               <span class="mono" id="checklistScoreValue">0</span>
             </div>
             <div>
-              <div class="cl-score-title">商店頁完成分數：<strong class="mono" id="checklistScoreText">0 / 100 分</strong></div>
-              <div class="muted small" id="checklistScoreSub">已完成 0 / 0 項（必要項目已完成 0 / 0 項）</div>
+              <div class="cl-score-title">AI 判定分數：<strong class="mono" id="checklistScoreText">0 / 100 分</strong></div>
+              <div class="muted small" id="checklistScoreSub">通過 0 / 0 項 · 必要項目通過 0 / 0 項</div>
             </div>
           </div>
           <div class="cl-score-right">
             <div class="cl-score-bar-track"><i id="checklistScoreBar" style="width:0%"></i></div>
-            <span class="badge" id="checklistScoreBadge">待加強</span>
+            <span class="badge" id="checklistScoreBadge">待上傳</span>
           </div>
         </div>
+
+        <div class="fit-summary-pills" id="checklistAiSummaryPills"></div>
 
         <!-- Filters & Custom Add -->
         <div class="card checklist-toolbar">
           <div class="filter-pills" id="checklistFilters">
             <button class="pill is-active" data-filter="all" type="button">全部</button>
-            <button class="pill" data-filter="todo" type="button">未完成</button>
+            <button class="pill" data-filter="fail" type="button">未通過／缺檔</button>
+            <button class="pill" data-filter="partial" type="button">待補強</button>
+            <button class="pill" data-filter="pass" type="button">通過</button>
             <button class="pill" data-filter="required" type="button">必要項目</button>
-            <button class="pill" data-filter="done" type="button">已完成</button>
           </div>
           <div class="checklist-search-wrap">
             <input id="checklistSearch" class="search-mini" type="text" placeholder="搜尋檢查項目…" autocomplete="off" />
@@ -785,7 +824,7 @@
   <!-- Toast notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="data.js"></script>
-  <script src="app.js"></script>
+  <script src="data.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

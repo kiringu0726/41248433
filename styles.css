@@ -2235,6 +2235,111 @@ input[type="range"] {
   }
 }
 
+/* AI File Audit Hub (Tab 3) */
+.audit-hub-card {
+  border-color: rgba(102, 192, 244, 0.28);
+  background: linear-gradient(180deg, rgba(24, 38, 53, 0.85), rgba(22, 33, 44, 0.96));
+}
+
+.audit-dropzone {
+  padding: 20px 18px;
+}
+
+.audit-file-list {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+}
+
+.audit-file-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.audit-file-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.audit-file-name {
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.audit-file-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cl-item.cl-status-pass {
+  border-left: 3.5px solid var(--ok);
+  background: rgba(107, 208, 123, 0.05);
+}
+
+.cl-item.cl-status-partial {
+  border-left: 3.5px solid var(--warn);
+  background: rgba(242, 183, 73, 0.05);
+}
+
+.cl-item.cl-status-fail {
+  border-left: 3.5px solid var(--bad);
+  background: rgba(236, 109, 109, 0.06);
+}
+
+.cl-item.cl-status-unknown {
+  border-left: 3.5px solid rgba(159, 180, 199, 0.45);
+}
+
+.cl-ai-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.cl-ai-reason {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.cl-ai-score {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.cl-ai-status-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+
+.cl-ai-status-pill.pass { background: var(--ok-dim); color: var(--ok); }
+.cl-ai-status-pill.partial { background: var(--warn-dim); color: var(--warn); }
+.cl-ai-status-pill.fail { background: var(--bad-dim); color: var(--bad); }
+.cl-ai-status-pill.unknown { background: rgba(255, 255, 255, 0.07); color: var(--text-secondary); }
+
 /* ==================== RESPONSIVE ==================== */
 @media (max-width: 1020px) {
   .summary-inner { grid-template-columns: 1fr; }

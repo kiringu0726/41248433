@@ -3,7 +3,7 @@
   "use strict";
 
   const DATA = window.STEAM_CHECKUP_DATA;
-  const STORAGE_KEY = "steam_page_checkup_v3";
+  const STORAGE_KEY = "steam_page_checkup_v4";
 
   function todayStr() {
     const d = new Date();
@@ -54,13 +54,8 @@
         "心理恐怖", "解謎", "懸疑", "劇情豐富", "氛圍",
         "恐怖", "橫向捲軸", "敘事驅動", "手繪風格", "2D", "單人", "獨立"
       ],
-      checklistChecked: {
-        "pos-1": true,
-        "pos-2": true,
-        "vis-1": true,
-        "copy-3": true,
-        "loc-1": true
-      },
+      auditFiles: [],
+      checklistAiEval: null,
       checklistNotes: {},
       customChecklist: [],
       wishlist: {
@@ -912,6 +907,585 @@
   }
 
   // ==================== TAB 3: CHECKLIST ====================
+  // ==================== TAB 3: AI STORE PAGE FILE AUDIT ====================
+  const auditDropzone = document.getElementById("auditDropzone");
+  const auditFileInput = document.getElementById("auditFileInput");
+  const auditFolderInput = document.getElementById("auditFolderInput");
+  const btnRunChecklistAI = document.getElementById("btnRunChecklistAI");
+
+  auditDropzone.addEventListener("click", () => auditFileInput.click());
+  auditDropzone.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      auditFileInput.click();
+    }
+  });
+  auditDropzone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    auditDropzone.classList.add("is-dragover");
+  });
+  auditDropzone.addEventListener("dragleave", () => auditDropzone.classList.remove("is-dragover"));
+  auditDropzone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    auditDropzone.classList.remove("is-dragover");
+    if (e.dataTransfer.files && e.dataTransfer.files.length) {
+      handleAuditFiles(Array.from(e.dataTransfer.files));
+    }
+  });
+
+  auditFileInput.addEventListener("change", () => {
+    if (auditFileInput.files && auditFileInput.files.length) {
+      handleAuditFiles(Array.from(auditFileInput.files));
+    }
+    auditFileInput.value = "";
+  });
+
+  document.getElementById("btnPickAuditFolder").addEventListener("click", () => auditFolderInput.click());
+  auditFolderInput.addEventListener("change", () => {
+    if (auditFolderInput.files && auditFolderInput.files.length) {
+      handleAuditFiles(Array.from(auditFolderInput.files));
+    }
+    auditFolderInput.value = "";
+  });
+
+  document.getElementById("btnClearAuditFiles").addEventListener("click", () => {
+    state.auditFiles = [];
+    state.checklistAiEval = null;
+    saveState();
+    renderChecklist();
+    updateOverallSummary();
+    showToast("已清空上傳的健檢檔案");
+  });
+
+  document.getElementById("btnLoadSampleAuditFiles").addEventListener("click", () => {
+    state.auditFiles = [
+      { id: "sf-1", name: "header_capsule_920x430.png", ext: "png", kind: "capsule", subtype: "header", bytes: 482000, width: 920, height: 430, contrast: 58, isSample: true },
+      { id: "sf-2", name: "small_capsule_462x174.png", ext: "png", kind: "capsule", subtype: "small", bytes: 194000, width: 462, height: 174, contrast: 61, isSample: true },
+      { id: "sf-3", name: "main_capsule_616x353.png", ext: "png", kind: "capsule", subtype: "main", bytes: 326000, width: 616, height: 353, contrast: 55, isSample: true },
+      { id: "sf-4", name: "library_capsule_600x900.png", ext: "png", kind: "capsule", subtype: "vertical", bytes: 518000, width: 600, height: 900, contrast: 54, isSample: true },
+      { id: "sf-5", name: "screenshot_01_hallway.png", ext: "png", kind: "screenshot", bytes: 1850000, width: 1920, height: 1080, contrast: 52, isSample: true },
+      { id: "sf-6", name: "screenshot_02_puzzle.png", ext: "png", kind: "screenshot", bytes: 1720000, width: 1920, height: 1080, contrast: 49, isSample: true },
+      { id: "sf-7", name: "screenshot_03_chase.png", ext: "png", kind: "screenshot", bytes: 1910000, width: 1920, height: 1080, contrast: 60, isSample: true },
+      { id: "sf-8", name: "screenshot_04_shrine.png", ext: "png", kind: "screenshot", bytes: 1640000, width: 1920, height: 1080, contrast: 47, isSample: true },
+      { id: "sf-9", name: "screenshot_05_ending.png", ext: "png", kind: "screenshot", bytes: 1580000, width: 1920, height: 1080, contrast: 45, isSample: true },
+      { id: "sf-10", name: "gameplay_clip.gif", ext: "gif", kind: "gif", bytes: 6400000, width: 616, height: 346, isSample: true },
+      { id: "sf-11", name: "trailer_launch_1080p.mp4", ext: "mp4", kind: "video", bytes: 42500000, width: 1920, height: 1080, duration: 78, isSample: true },
+      {
+        id: "sf-12", name: "store_page_copy.md", ext: "md", kind: "text", bytes: 3200, isSample: true,
+        textExcerpt: "## 關於此遊戲\n一款設定於 1960 年代台灣校園的 2D 心理恐怖解謎遊戲。探索、解開民俗謎題、揭開懸疑真相。\n\n喜歡的話歡迎加入願望清單（Wishlist）！\n支援語系：繁體中文、簡體中文、English、日本語\n社群：https://discord.gg/example https://youtube.com/example\n系統需求 Minimum:\nOS: Windows 10\nCPU: Intel Core i3\nRAM: 4 GB\nGPU: DirectX 11\nStorage: 2 GB\nPress Kit: https://drive.google.com/example\nDemo 試玩版與 Steam Next Fest 準備中。"
+      },
+      { id: "sf-13", name: "Demo_Build_v0.9.zip", ext: "zip", kind: "build", bytes: 185000000, isSample: true }
+    ];
+    state.checklistAiEval = evaluateChecklistLocally();
+    saveState();
+    renderChecklist();
+    updateOverallSummary();
+    showToast("已載入 13 個示範檔案並完成 AI 判定");
+  });
+
+  function formatBytes(bytes) {
+    const b = Number(bytes || 0);
+    if (b >= 1024 * 1024) return `${(b / 1048576).toFixed(1)} MB`;
+    if (b >= 1024) return `${Math.round(b / 1024)} KB`;
+    return `${b} B`;
+  }
+
+  function classifyImageSubtype(name, w, h) {
+    const lower = name.toLowerCase();
+    const ratio = h ? w / h : 0;
+    const isCapsuleName = /capsule|header|small|main|library|hero|cover|logo|封面|膠囊|海報/.test(lower);
+    const isShotName = /screen|shot|ss\d|gameplay|截圖|畫面|實機/.test(lower);
+    if ((Math.abs(ratio - 460 / 215) < 0.14) || (/header/.test(lower) && ratio > 1.8)) return { kind: "capsule", subtype: "header" };
+    if ((Math.abs(ratio - 231 / 87) < 0.18) || (/small/.test(lower) && ratio > 2.2)) return { kind: "capsule", subtype: "small" };
+    if ((Math.abs(ratio - 616 / 353) < 0.12 && isCapsuleName) || (/main/.test(lower) && isCapsuleName)) return { kind: "capsule", subtype: "main" };
+    if (ratio > 0.52 && ratio < 0.8 && (isCapsuleName || h >= 600)) return { kind: "capsule", subtype: "vertical" };
+    if (isShotName || (!isCapsuleName && w >= 1000 && ratio >= 1.55 && ratio <= 1.9)) return { kind: "screenshot", subtype: "" };
+    if (isCapsuleName) return { kind: "capsule", subtype: "other" };
+    return { kind: "image", subtype: "" };
+  }
+
+  function inspectSingleFile(file) {
+    const ext = (file.name.split(".").pop() || "").toLowerCase();
+    const id = `af-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const base = { id, name: file.name, ext, kind: "other", subtype: "", bytes: file.size || 0, width: 0, height: 0, duration: 0, contrast: 0, textExcerpt: "" };
+
+    if (ext === "gif") {
+      return new Promise((resolve) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          base.kind = "gif";
+          base.width = img.naturalWidth;
+          base.height = img.naturalHeight;
+          URL.revokeObjectURL(url);
+          resolve(base);
+        };
+        img.onerror = () => {
+          base.kind = "gif";
+          URL.revokeObjectURL(url);
+          resolve(base);
+        };
+        img.src = url;
+      });
+    }
+
+    if (["png", "jpg", "jpeg", "webp"].includes(ext) || file.type.startsWith("image/")) {
+      return new Promise((resolve) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          const cls = classifyImageSubtype(file.name, img.naturalWidth, img.naturalHeight);
+          const metrics = computeImageMetrics(img);
+          base.kind = cls.kind;
+          base.subtype = cls.subtype;
+          base.width = img.naturalWidth;
+          base.height = img.naturalHeight;
+          base.contrast = metrics.contrast;
+          URL.revokeObjectURL(url);
+          resolve(base);
+        };
+        img.onerror = () => {
+          base.kind = "image";
+          URL.revokeObjectURL(url);
+          resolve(base);
+        };
+        img.src = url;
+      });
+    }
+
+    if (["mp4", "webm", "mov", "m4v"].includes(ext) || file.type.startsWith("video/")) {
+      return new Promise((resolve) => {
+        base.kind = "video";
+        const url = URL.createObjectURL(file);
+        const vid = document.createElement("video");
+        vid.preload = "metadata";
+        const done = () => {
+          URL.revokeObjectURL(url);
+          resolve(base);
+        };
+        const timer = setTimeout(done, 4500);
+        vid.onloadedmetadata = () => {
+          clearTimeout(timer);
+          base.width = vid.videoWidth || 0;
+          base.height = vid.videoHeight || 0;
+          base.duration = Math.round(vid.duration || 0);
+          done();
+        };
+        vid.onerror = () => {
+          clearTimeout(timer);
+          done();
+        };
+        vid.src = url;
+      });
+    }
+
+    if (["txt", "md", "json", "csv", "html", "xml", "log"].includes(ext) || file.type.startsWith("text/")) {
+      return new Promise((resolve) => {
+        base.kind = "text";
+        const reader = new FileReader();
+        reader.onload = () => {
+          base.textExcerpt = String(reader.result || "").slice(0, 12000);
+          resolve(base);
+        };
+        reader.onerror = () => resolve(base);
+        reader.readAsText(file);
+      });
+    }
+
+    if (["exe", "zip", "rar", "7z", "msi", "dmg", "apk"].includes(ext)) {
+      base.kind = "build";
+      return Promise.resolve(base);
+    }
+
+    if (["pdf", "doc", "docx", "ppt", "pptx"].includes(ext)) {
+      base.kind = "doc";
+      return Promise.resolve(base);
+    }
+
+    return Promise.resolve(base);
+  }
+
+  async function handleAuditFiles(fileList) {
+    const picked = fileList.slice(0, 60);
+    showToast(`正在解析 ${picked.length} 個檔案…`);
+    const inspected = await Promise.all(picked.map(inspectSingleFile));
+    // 移除示範檔（若使用者開始上傳自己的真實檔案）
+    if (state.auditFiles.some((f) => f.isSample)) {
+      state.auditFiles = [];
+    }
+    const existingNames = new Set(state.auditFiles.map((f) => f.name));
+    inspected.forEach((f) => {
+      if (!existingNames.has(f.name)) {
+        state.auditFiles.push(f);
+        existingNames.add(f.name);
+      }
+    });
+    state.checklistAiEval = evaluateChecklistLocally();
+    saveState();
+    renderChecklist();
+    updateOverallSummary();
+    showToast(`已載入 ${inspected.length} 個檔案並完成本機自動判定`);
+  }
+
+  function evaluateChecklistLocally() {
+    const files = state.auditFiles || [];
+    const capsules = files.filter((f) => f.kind === "capsule");
+    const hasTab1Cap = !!state.capsule.dataUrl;
+    const capSubtypes = new Set(capsules.map((f) => f.subtype).filter(Boolean));
+    if (hasTab1Cap) capSubtypes.add("header");
+    const screenshots = files.filter((f) => f.kind === "screenshot");
+    const hdScreenshots = screenshots.filter((f) => f.width >= 1920 && f.height >= 1080);
+    const gifs = files.filter((f) => f.kind === "gif");
+    const videos = files.filter((f) => f.kind === "video");
+    const texts = files.filter((f) => f.kind === "text");
+    const builds = files.filter((f) => f.kind === "build");
+    const docs = files.filter((f) => f.kind === "doc");
+    const combinedText = `${state.gameTitle || ""} ${state.selectedGenre || ""} ${state.gamePitch || ""} ${texts.map((t) => t.textExcerpt || "").join("\n")}`.toLowerCase();
+    const allNamesLower = files.map((f) => f.name.toLowerCase()).join(" ");
+    const tagAudit = analyzeTags();
+    const fitSum = getActiveTagFitSummary();
+
+    const evalMap = {};
+    const setRes = (id, status, score, reason) => {
+      evalMap[id] = { status, score, reason };
+    };
+
+    // 核心定位
+    const pitchLen = (state.gamePitch || "").trim().length + texts.reduce((s, t) => s + (t.textExcerpt || "").length, 0);
+    if (pitchLen >= 30) {
+      setRes("pos-1", "pass", 95, `已偵測到 ${pitchLen} 字遊戲簡介／文案內容，建議確認前 2 行直接交代類型與核心賣點。`);
+    } else if (pitchLen > 0) {
+      setRes("pos-1", "partial", 55, `目前簡介偏短（${pitchLen} 字），建議補充具體玩法動詞與特色。`);
+    } else {
+      setRes("pos-1", "fail", 0, "尚未偵測到遊戲簡介文字檔或填寫遊戲簡介。");
+    }
+
+    if (state.tags.length >= 10 && tagAudit.broadInTop5.length === 0 && (!fitSum.hasEval || fitSum.score >= 70)) {
+      setRes("pos-2", "pass", 92, `已設定 ${state.tags.length} 個標籤且前 5 位具體（AI 契合度 ${fitSum.hasEval ? fitSum.score + "%" : "—"}）。`);
+    } else if (state.tags.length >= 5) {
+      setRes("pos-2", "partial", 58, `目前 ${state.tags.length} 個標籤；${tagAudit.broadInTop5.length ? `前 5 含寬泛詞（${tagAudit.broadInTop5.join("、")}）` : "建議再補足至 15–20 個精準標籤"}。`);
+    } else {
+      setRes("pos-2", "fail", 0, "標籤數量不足 5 個，請先至「標籤健檢」補齊前 5 核心標籤。");
+    }
+
+    if (state.wishlist.launchDate) {
+      setRes("pos-3", "pass", 100, `已設定預計發行日期：${state.wishlist.launchDate}。`);
+    } else {
+      setRes("pos-3", "fail", 0, "尚未設定預計發行日期（可於「願望清單儀表板」補填）。");
+    }
+
+    // 視覺與宣傳
+    const distinctCapCount = capSubtypes.size;
+    if (distinctCapCount >= 4) {
+      setRes("vis-1", "pass", 100, `偵測到 ${distinctCapCount} 種不同比例膠囊圖（${Array.from(capSubtypes).join(" / ")}）。`);
+    } else if (distinctCapCount >= 1) {
+      setRes("vis-1", "partial", Math.min(80, distinctCapCount * 25), `目前僅偵測到 ${distinctCapCount} 種膠囊比例（${Array.from(capSubtypes).join(" / ")}），建議補齊 Header / Small / Main / Vertical 四種尺寸。`);
+    } else {
+      setRes("vis-1", "fail", 0, "未偵測到封面膠囊圖（PNG/JPG/WebP）。");
+    }
+
+    if (capsules.length > 0 || hasTab1Cap) {
+      const avgContrast = capsules.length
+        ? Math.round(capsules.reduce((s, f) => s + (f.contrast || 0), 0) / capsules.length)
+        : (state.capsule.contrast || 0);
+      if (avgContrast >= 42) {
+        setRes("vis-2", "partial", 75, `膠囊圖平均對比度良好（${avgContrast}）；但文字是否含評價引述／獎項徽章仍建議人工目測確認。`);
+      } else {
+        setRes("vis-2", "partial", 50, `偵測到封面圖但平均對比度偏低（${avgContrast}），也請人工確認未塞入評價口號。`);
+      }
+    } else {
+      setRes("vis-2", "fail", 0, "尚未上傳封面圖可供檢視。");
+    }
+
+    if (screenshots.length >= 4) {
+      setRes("vis-3", "pass", 92, `偵測到 ${screenshots.length} 張橫式截圖；建議確保檔名前 4 張皆為實機畫面。`);
+    } else if (screenshots.length > 0) {
+      setRes("vis-3", "partial", Math.round((screenshots.length / 4) * 70), `目前僅 ${screenshots.length} 張截圖，至少需要 4 張實機截圖供商店頁懸停輪播。`);
+    } else {
+      setRes("vis-3", "fail", 0, "尚未偵測到橫式實機截圖。");
+    }
+
+    if (hdScreenshots.length >= 5) {
+      setRes("vis-4", "pass", 100, `偵測到 ${hdScreenshots.length} 張 1920×1080（或更高）高解析截圖。`);
+    } else if (screenshots.length >= 5) {
+      setRes("vis-4", "partial", 65, `截圖張數夠（${screenshots.length} 張），但僅 ${hdScreenshots.length} 張達 1920×1080。`);
+    } else {
+      setRes("vis-4", "fail", 0, `高解析截圖不足 5 張（目前 ${hdScreenshots.length} 張 1080p，總計 ${screenshots.length} 張）。`);
+    }
+
+    if (videos.length > 0) {
+      const v = videos[0];
+      const durInfo = v.duration ? `${v.duration} 秒` : "未知時長";
+      const resInfo = v.width ? `${v.width}×${v.height}` : "未知解析度";
+      if (v.width >= 1920 && (!v.duration || (v.duration >= 30 && v.duration <= 120))) {
+        setRes("vis-5", "pass", 90, `偵測到預告片 ${v.name}（${resInfo} · ${durInfo}）；提醒確認前 5 秒直入玩法。`);
+      } else {
+        setRes("vis-5", "partial", 60, `偵測到預告片 ${v.name}（${resInfo} · ${durInfo}），建議 1080p 且控制在 30–120 秒內。`);
+      }
+    } else {
+      setRes("vis-5", "fail", 0, "未偵測到預告片影片（MP4 / WebM / MOV）。");
+    }
+
+    if (videos.length > 0) {
+      setRes("vis-6", "unknown", 0, "已偵測到預告片，但本機模式無法自動判讀影片畫面字幕，請手動靜音播放確認（或填入 Gemini Key）。");
+    } else {
+      setRes("vis-6", "fail", 0, "尚未上傳預告片影片。");
+    }
+
+    // 文案與轉換
+    const heavyGifs = gifs.filter((g) => g.bytes > 10 * 1024 * 1024);
+    if (gifs.length >= 2 && heavyGifs.length === 0) {
+      setRes("copy-1", "pass", 95, `偵測到 ${gifs.length} 張輕量動態 GIF（皆小於 10 MB）${texts.length ? "及文案檔" : ""}。`);
+    } else if (gifs.length >= 1) {
+      setRes("copy-1", "partial", 65, `偵測到 ${gifs.length} 張 GIF${heavyGifs.length ? `（其中 ${heavyGifs.length} 張超過 10MB，建議壓縮）` : "，建議補至 2–4 張"}。`);
+    } else {
+      setRes("copy-1", "fail", 0, "未偵測到用於「關於此遊戲」的動態 GIF。");
+    }
+
+    if (/願望清單|wishlist|加入願望/.test(combinedText)) {
+      setRes("copy-2", "pass", 100, "在文案／簡介中已偵測到「願望清單 / Wishlist」行動呼籲（CTA）。");
+    } else if (texts.length > 0) {
+      setRes("copy-2", "partial", 40, "有上傳文案檔，但尚未找到「願望清單 / Wishlist」呼籲字眼。");
+    } else {
+      setRes("copy-2", "fail", 0, "尚未上傳商店文案（.txt/.md），無法偵測 CTA。");
+    }
+
+    const sysHits = ["os", "cpu", "ram", "gpu", "storage", "windows", "directx", "系統需求", "記憶體", "顯示卡", "空間", "minimum"].filter((k) => combinedText.includes(k));
+    if (sysHits.length >= 3) {
+      setRes("copy-3", "pass", 95, `已在文案中偵測到系統需求欄位（${sysHits.slice(0, 4).join("、")}）。`);
+    } else if (sysHits.length >= 1) {
+      setRes("copy-3", "partial", 50, `僅偵測到部分硬體關鍵詞（${sysHits.join("、")}），建議補齊 OS / CPU / RAM / GPU / 硬碟空間。`);
+    } else {
+      setRes("copy-3", "fail", 0, "未在文案檔偵測到系統需求資訊。");
+    }
+
+    if (/discord\.gg|discord\.com|twitter\.com|x\.com|youtube\.com|youtu\.be|instagram\.com|facebook\.com/.test(combinedText)) {
+      setRes("copy-4", "pass", 100, "在文案中偵測到社群連結（Discord / X / YouTube 等）。");
+    } else {
+      setRes("copy-4", "fail", 0, "未在文案或簡介中找到社群網站連結。");
+    }
+
+    // 語系與審核
+    const langHits = ["繁體中文", "簡體中文", "english", "日本語", "japanese", "korean", "韓文", "英文"].filter((k) => combinedText.includes(k));
+    if (langHits.length >= 2) {
+      setRes("loc-1", "pass", 90, `偵測到支援語系描述（${langHits.slice(0, 4).join("、")}），請確認與 Steamworks 勾選一致。`);
+    } else if (langHits.length === 1) {
+      setRes("loc-1", "partial", 60, `僅提及 ${langHits[0]}，請確認是否還有其他目標語系。`);
+    } else {
+      setRes("loc-1", "unknown", 0, "未在文字檔偵測到語系清單，請上傳商店文案或於 Steamworks 確認。");
+    }
+
+    if (/content survey|內容調查|分級|ai 生成|ai-generated|暴力|恐怖/.test(combinedText)) {
+      setRes("loc-2", "partial", 70, "偵測到相關內容描述，但仍需確認已在 Steamworks 完成官方問卷提交。");
+    } else {
+      setRes("loc-2", "unknown", 0, "屬 Steamworks 後台表單項目，無法單靠本地檔案判斷是否已提交。");
+    }
+
+    const hasEn = /[a-z]{4,}\s+[a-z]{4,}\s+[a-z]{4,}/.test(combinedText);
+    const hasZh = /[\u4e00-\u9fff]{10,}/.test(combinedText);
+    if (hasEn && hasZh) {
+      setRes("loc-3", "pass", 85, "同時偵測到中文與英文商店文案內容，建議再請母語者潤飾語氣。");
+    } else if (texts.length > 0) {
+      setRes("loc-3", "partial", 55, "目前僅偵測到單一語系文案，若面向國際玩家建議補充英文版本。");
+    } else {
+      setRes("loc-3", "unknown", 0, "尚未上傳多語系文案檔可供比對。");
+    }
+
+    setRes("loc-4", "unknown", 0, "屬 Valve 審核行政時程，無法從檔案判斷，請於預計公開日前預留 5–7 個工作天。");
+
+    // 行銷與發行
+    if (/開發日誌|devlog|公告|announcement|新聞|news/.test(combinedText) || /devlog|news|announcement/.test(allNamesLower)) {
+      setRes("lau-1", "pass", 90, "偵測到開發日誌／公告素材或文案紀錄。");
+    } else {
+      setRes("lau-1", "fail", 0, "尚未偵測到第一篇開發日誌或商店頁公告草稿。");
+    }
+
+    const hasDemoBuild = builds.some((b) => /demo|試玩|build|playtest/.test(b.name.toLowerCase())) || /demo|next fest|新品節/.test(combinedText);
+    if (hasDemoBuild) {
+      setRes("lau-2", "pass", 90, `偵測到 Demo 建置檔或新品節規劃${builds.length ? `（建置檔 ${builds.length} 個）` : ""}。`);
+    } else if (builds.length > 0) {
+      setRes("lau-2", "partial", 60, `偵測到壓縮／執行檔（${builds[0].name}），請確認是否為可直接上架的 Demo 建置。`);
+    } else {
+      setRes("lau-2", "fail", 0, "未偵測到 Demo 試玩版檔案或新品節規劃文案。");
+    }
+
+    const hasPressKit = /press.?kit|presskit|media.?kit|媒體包/.test(combinedText + " " + allNamesLower) || docs.length > 0;
+    if (hasPressKit) {
+      setRes("lau-3", "pass", 92, "偵測到 Press Kit 文件或連結描述。");
+    } else {
+      setRes("lau-3", "fail", 0, "尚未偵測到 Press Kit 檔案（PDF/DOC）或連結說明。");
+    }
+
+    // 自訂項目：依文字與檔名關鍵字嘗試匹配
+    (state.customChecklist || []).forEach((item) => {
+      const words = item.title.toLowerCase().split(/[\s、,，。()（）/]+/).filter((w) => w.length >= 2);
+      const hit = words.find((w) => combinedText.includes(w) || allNamesLower.includes(w));
+      if (hit) {
+        setRes(item.id, "partial", 65, `在檔名或文案中偵測到相關詞「${hit}」，建議確認細節是否齊全。`);
+      } else {
+        setRes(item.id, "unknown", 0, "自訂項目無法單靠本機檔案自動驗證，可搭配文案或 Gemini Key 輔助判定。");
+      }
+    });
+
+    const allItems = getAllChecklistItems();
+    const evaluable = allItems.filter((i) => evalMap[i.id] && evalMap[i.id].status !== "unknown");
+    const score = files.length === 0 && !hasTab1Cap
+      ? 0
+      : (evaluable.length ? Math.round(evaluable.reduce((s, i) => s + evalMap[i.id].score, 0) / evaluable.length) : 0);
+
+    return {
+      engine: "local",
+      engineLabel: "本機檔案自動分析（免 Key）",
+      timestamp: todayStr(),
+      score,
+      items: evalMap
+    };
+  }
+
+  async function evaluateChecklistWithGemini(apiKey, model) {
+    const fileDigest = (state.auditFiles || []).map((f) => ({
+      name: f.name,
+      kind: f.kind,
+      subtype: f.subtype || undefined,
+      size: formatBytes(f.bytes),
+      resolution: f.width ? `${f.width}x${f.height}` : undefined,
+      durationSec: f.duration || undefined,
+      contrast: f.contrast || undefined,
+      textSample: f.textExcerpt ? f.textExcerpt.slice(0, 1200) : undefined
+    }));
+    const allItems = getAllChecklistItems();
+
+    const prompt = [
+      "你是專業的 Steam 商店頁審核與行銷顧問。",
+      "請根據開發者上傳的檔案中繼資料、文字摘要與目前專案設定，嚴格判定下列每一項檢查項目。",
+      "",
+      `遊戲名稱：${state.gameTitle || "未填寫"}`,
+      `遊戲類型：${state.selectedGenre || "未填寫"}`,
+      `遊戲簡介：${state.gamePitch || "未填寫"}`,
+      `已設標籤：${state.tags.join(", ") || "無"}`,
+      `Tab 1 是否已上傳封面圖：${state.capsule.dataUrl ? `是 (${state.capsule.width}x${state.capsule.height}, 對比 ${state.capsule.contrast})` : "否"}`,
+      `預計發售日：${state.wishlist.launchDate || "未設定"}`,
+      `上傳檔案清單（僅含中繼資料與文字摘要）：${JSON.stringify(fileDigest)}`,
+      "",
+      "需要判定的清單項目：",
+      ...allItems.map((i) => `- id="${i.id}" [${i.priority}] ${i.title}`),
+      "",
+      "判定規則：",
+      "1. status 只能是 pass(80-100)、partial(40-79)、fail(0-39)、unknown(確實無法從這些檔案判斷，例如 Valve 審核工作日或後台問卷)。",
+      "2. reason 用 1 句繁體中文具體說明依據或缺少什麼，絕不憑空宣稱已看到未提供的畫面內容。",
+      "3. 嚴格回傳 JSON：{\"score\": 72, \"items\": [{\"id\": \"pos-1\", \"status\": \"pass\", \"score\": 90, \"reason\": \"...\"}]}"
+    ].join("\n");
+
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.2, responseMimeType: "application/json" }
+      })
+    });
+    if (!res.ok) {
+      let msg = `HTTP ${res.status}`;
+      try {
+        const d = await res.json();
+        if (d.error && d.error.message) msg = d.error.message;
+      } catch {}
+      throw new Error(msg);
+    }
+    const data = await res.json();
+    const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const parsed = JSON.parse(raw);
+    const evalMap = {};
+    (parsed.items || []).forEach((it) => {
+      if (!it || !it.id) return;
+      const st = ["pass", "partial", "fail", "unknown"].includes(it.status) ? it.status : "unknown";
+      const sc = st === "unknown" ? 0 : Math.max(0, Math.min(100, Math.round(Number(it.score ?? 50))));
+      evalMap[it.id] = { status: st, score: sc, reason: it.reason || "已完成 AI 評估。" };
+    });
+    allItems.forEach((i) => {
+      if (!evalMap[i.id]) evalMap[i.id] = { status: "unknown", score: 0, reason: "AI 未回傳此項結果，請再試一次或補充檔案。" };
+    });
+    const evaluable = allItems.filter((i) => evalMap[i.id].status !== "unknown");
+    const score = Number.isFinite(Number(parsed.score))
+      ? Math.max(0, Math.min(100, Math.round(Number(parsed.score))))
+      : (evaluable.length ? Math.round(evaluable.reduce((s, i) => s + evalMap[i.id].score, 0) / evaluable.length) : 0);
+
+    return {
+      engine: "gemini",
+      engineLabel: `Gemini AI（${model}）`,
+      timestamp: todayStr(),
+      score,
+      items: evalMap
+    };
+  }
+
+  btnRunChecklistAI.addEventListener("click", async () => {
+    const apiKey = getSavedGeminiKey();
+    const model = getSavedGeminiModel();
+    if (!apiKey) {
+      state.checklistAiEval = evaluateChecklistLocally();
+      saveState();
+      renderChecklist();
+      updateOverallSummary();
+      showToast("已完成本機檔案自動判定（填入 Gemini Key 可啟用真實 LLM 判定）");
+      return;
+    }
+    const orig = btnRunChecklistAI.textContent;
+    btnRunChecklistAI.disabled = true;
+    btnRunChecklistAI.textContent = "Gemini AI 判定中…";
+    try {
+      state.checklistAiEval = await evaluateChecklistWithGemini(apiKey, model);
+      saveState();
+      renderChecklist();
+      updateOverallSummary();
+      showToast("已完成 Gemini AI 商店頁清單判定！");
+    } catch (err) {
+      showToast(`Gemini 呼叫失敗：${err.message}`);
+    } finally {
+      btnRunChecklistAI.disabled = false;
+      btnRunChecklistAI.textContent = orig;
+    }
+  });
+
+  function getChecklistStats() {
+    const items = getAllChecklistItems();
+    const ev = state.checklistAiEval;
+    if (!ev || !ev.items) {
+      return { score: 0, passCount: 0, partialCount: 0, failCount: 0, unknownCount: items.length, total: items.length, reqPass: 0, reqTotal: items.filter((i) => i.priority === "required").length, engineLabel: "待上傳分析" };
+    }
+    let passCount = 0, partialCount = 0, failCount = 0, unknownCount = 0, reqPass = 0, reqTotal = 0;
+    items.forEach((i) => {
+      const r = ev.items[i.id] || { status: "unknown" };
+      if (i.priority === "required") reqTotal++;
+      if (r.status === "pass") {
+        passCount++;
+        if (i.priority === "required") reqPass++;
+      } else if (r.status === "partial") partialCount++;
+      else if (r.status === "fail") failCount++;
+      else unknownCount++;
+    });
+    return {
+      score: ev.score || 0,
+      passCount,
+      partialCount,
+      failCount,
+      unknownCount,
+      total: items.length,
+      reqPass,
+      reqTotal,
+      engineLabel: ev.engineLabel || "本機檔案自動分析"
+    };
+  }
+
+  function getChecklistItemEval(itemId) {
+    return (state.checklistAiEval && state.checklistAiEval.items && state.checklistAiEval.items[itemId]) || {
+      status: "unknown",
+      score: 0,
+      reason: "尚未上傳相關檔案或點擊「AI 判定上傳檔案」。"
+    };
+  }
+
   function getAllChecklistItems() {
     return DATA.defaultChecklist.concat(state.customChecklist || []);
   }
@@ -948,32 +1522,107 @@
       category: cat,
       priority: prio,
       title: text,
-      tip: "團隊自訂檢查項目，可展開並記錄負責人或備註。",
+      tip: "團隊自訂檢查項目，AI 會依檔名與文案關鍵詞輔助評估。",
       isCustom: true
     });
     textInput.value = "";
+    if (!getSavedGeminiKey()) {
+      state.checklistAiEval = evaluateChecklistLocally();
+    }
     saveState();
     renderChecklist();
     updateOverallSummary();
     showToast("已新增自訂檢查項目");
   });
 
+  function renderAuditFileList() {
+    const listWrap = document.getElementById("auditFileList");
+    const summaryEl = document.getElementById("auditFileSummaryText");
+    const files = state.auditFiles || [];
+    const kindLabel = {
+      capsule: "封面/膠囊",
+      screenshot: "截圖",
+      gif: "GIF 動態",
+      video: "預告片",
+      text: "文案/說明",
+      build: "建置/Demo",
+      doc: "文件/簡報",
+      image: "圖片",
+      other: "其他"
+    };
+    summaryEl.textContent = `已載入 ${files.length} 個檔案${files.some((f) => f.isSample) ? "（示範組合）" : ""}`;
+    if (!files.length) {
+      listWrap.innerHTML = "";
+      return;
+    }
+    listWrap.innerHTML = files.map((f) => {
+      const meta = [kindLabel[f.kind] || "檔案"];
+      if (f.subtype) meta.push(f.subtype);
+      if (f.width && f.height) meta.push(`${f.width}×${f.height}`);
+      if (f.duration) meta.push(`${f.duration}s`);
+      meta.push(formatBytes(f.bytes));
+      return `
+        <div class="audit-file-row">
+          <div class="audit-file-info">
+            <span class="audit-file-name" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</span>
+            <span class="audit-file-meta">${meta.map((m) => `<span>${escapeHtml(m)}</span>`).join("·")}</span>
+          </div>
+          <button class="icon-btn danger" type="button" data-audit-del="${f.id}" title="移除檔案">✕</button>
+        </div>`;
+    }).join("");
+    listWrap.querySelectorAll("[data-audit-del]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.auditFiles = state.auditFiles.filter((x) => x.id !== btn.dataset.auditDel);
+        if (!getSavedGeminiKey()) {
+          state.checklistAiEval = state.auditFiles.length || state.capsule.dataUrl ? evaluateChecklistLocally() : null;
+        }
+        saveState();
+        renderChecklist();
+        updateOverallSummary();
+      });
+    });
+  }
+
   function renderChecklist() {
     const container = document.getElementById("checklistContainer");
+    renderAuditFileList();
+
     const items = getAllChecklistItems();
     const prioMap = { required: "必要", recommended: "建議", bonus: "加分" };
+    const statusLabel = { pass: "通過", partial: "待補強", fail: "缺檔/未過", unknown: "需補充資訊" };
+
+    if (!state.checklistAiEval && !getSavedGeminiKey() && ((state.auditFiles && state.auditFiles.length) || state.capsule.dataUrl)) {
+      state.checklistAiEval = evaluateChecklistLocally();
+    }
+
+    const stats = getChecklistStats();
+    const engBadge = document.getElementById("checklistEngineLabel");
+    if (engBadge) {
+      engBadge.textContent = stats.engineLabel;
+      engBadge.className = `badge ${state.checklistAiEval ? (state.checklistAiEval.engine === "gemini" ? "ok" : "") : ""}`;
+    }
+
+    const pillsWrap = document.getElementById("checklistAiSummaryPills");
+    if (pillsWrap) {
+      pillsWrap.innerHTML = `
+        <span class="badge ok">通過 ${stats.passCount}</span>
+        <span class="badge warn">待補強 ${stats.partialCount}</span>
+        <span class="badge bad">缺檔／未過 ${stats.failCount}</span>
+        <span class="badge">需補充資訊 ${stats.unknownCount}</span>`;
+    }
 
     const html = DATA.checklistCategories.map((cat) => {
       const catAll = items.filter((i) => i.category === cat.id);
-      const doneCount = catAll.filter((i) => !!state.checklistChecked[i.id]).length;
-      const pct = catAll.length ? Math.round((doneCount / catAll.length) * 100) : 0;
+      const passCount = catAll.filter((i) => getChecklistItemEval(i.id).status === "pass").length;
+      const pct = catAll.length ? Math.round((passCount / catAll.length) * 100) : 0;
 
       const visible = catAll.filter((item) => {
-        const done = !!state.checklistChecked[item.id];
-        if (checklistFilter === "todo" && done) return false;
-        if (checklistFilter === "done" && !done) return false;
+        const res = getChecklistItemEval(item.id);
+        if (checklistFilter === "pass" && res.status !== "pass") return false;
+        if (checklistFilter === "partial" && res.status !== "partial") return false;
+        if (checklistFilter === "fail" && res.status !== "fail" && res.status !== "unknown") return false;
         if (checklistFilter === "required" && item.priority !== "required") return false;
-        if (checklistSearch && !item.title.toLowerCase().includes(checklistSearch) && !item.tip.toLowerCase().includes(checklistSearch)) {
+        if (checklistSearch && !item.title.toLowerCase().includes(checklistSearch) && !item.tip.toLowerCase().includes(checklistSearch) && !res.reason.toLowerCase().includes(checklistSearch)) {
           return false;
         }
         return true;
@@ -986,22 +1635,27 @@
           <div class="cl-group-head">
             <div class="cl-group-title">
               <h3>${escapeHtml(cat.name)}</h3>
-              <span class="mono muted small">${doneCount} / ${catAll.length}</span>
+              <span class="mono muted small">通過 ${passCount} / ${catAll.length}</span>
             </div>
             <div class="cl-group-bar"><i style="width:${pct}%"></i></div>
           </div>
           <div class="cl-list">
             ${visible.map((item) => {
-              const done = !!state.checklistChecked[item.id];
+              const res = getChecklistItemEval(item.id);
               const isOpen = expandAllTips || checklistOpenTips.has(item.id);
               const note = state.checklistNotes[item.id] || "";
+              const scoreColor = res.status === "pass" ? "var(--ok)" : res.status === "partial" ? "var(--warn)" : res.status === "fail" ? "var(--bad)" : "var(--text-muted)";
               return `
-                <div class="cl-item ${done ? "is-done" : ""} ${isOpen ? "is-open" : ""}" data-id="${item.id}">
+                <div class="cl-item cl-status-${res.status} ${isOpen ? "is-open" : ""}" data-id="${item.id}">
                   <div class="cl-item-main">
-                    <label class="cl-item-left">
-                      <input type="checkbox" data-cl-check="${item.id}" ${done ? "checked" : ""} />
-                      <span class="cl-title">${escapeHtml(item.title)}</span>
-                    </label>
+                    <div class="cl-ai-title-wrap">
+                      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <span class="cl-ai-status-pill ${res.status}">${statusLabel[res.status] || "待分析"}</span>
+                        <span class="cl-title">${escapeHtml(item.title)}</span>
+                        ${res.status !== "unknown" ? `<span class="cl-ai-score" style="color:${scoreColor}">${res.score}%</span>` : ""}
+                      </div>
+                      <div class="cl-ai-reason">${escapeHtml(res.reason)}</div>
+                    </div>
                     <div class="cl-tags">
                       <span class="prio ${item.priority}">${prioMap[item.priority] || "建議"}</span>
                       <button class="cl-tip-toggle" type="button" data-cl-tip="${item.id}">${isOpen ? "收合" : "說明/備註"}</button>
@@ -1019,15 +1673,6 @@
     }).join("");
 
     container.innerHTML = html || `<div class="card"><p class="muted" style="margin:0;text-align:center;">目前篩選條件下沒有項目。</p></div>`;
-
-    container.querySelectorAll("[data-cl-check]").forEach((cb) => {
-      cb.addEventListener("change", () => {
-        state.checklistChecked[cb.dataset.clCheck] = cb.checked;
-        saveState();
-        renderChecklist();
-        updateOverallSummary();
-      });
-    });
 
     container.querySelectorAll("[data-cl-tip]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1049,8 +1694,10 @@
       btn.addEventListener("click", () => {
         const id = btn.dataset.clDel;
         state.customChecklist = state.customChecklist.filter((i) => i.id !== id);
-        delete state.checklistChecked[id];
         delete state.checklistNotes[id];
+        if (!getSavedGeminiKey() && state.checklistAiEval) {
+          state.checklistAiEval = evaluateChecklistLocally();
+        }
         saveState();
         renderChecklist();
         updateOverallSummary();
@@ -1343,9 +1990,8 @@
     const structTagScore = analyzeTags().score;
     const fitSummary = getActiveTagFitSummary();
     const tagScore = fitSummary.hasEval ? Math.round(structTagScore * 0.4 + fitSummary.score * 0.6) : structTagScore;
-    const items = getAllChecklistItems();
-    const doneItems = items.filter((i) => !!state.checklistChecked[i.id]).length;
-    const clScore = items.length ? Math.round((doneItems / items.length) * 100) : 0;
+    const clStats = getChecklistStats();
+    const clScore = clStats.score;
     const wlPct = Math.min(100, Math.round((state.wishlist.current / Math.max(1, state.wishlist.target)) * 100));
 
     // 加權總分：封面 30% + 標籤 30% + 清單 40%
@@ -1367,10 +2013,10 @@
       hintEl.textContent = "重點檢查前 5 標籤精準度與 Small Capsule 清晰度。";
     } else if (total >= 35) {
       gradeEl.textContent = "健檢進行中";
-      hintEl.textContent = "建議先上傳封面圖並勾選商店頁必要項目。";
+      hintEl.textContent = "建議先上傳封面圖並將商店頁檔案交給 AI 判定。";
     } else {
       gradeEl.textContent = "剛開始建置";
-      hintEl.textContent = "完成封面圖、標籤與清單檢查即可即時更新總分。";
+      hintEl.textContent = "上傳封面圖、標籤與商店頁檔案即可即時更新 AI 總分。";
     }
 
     // KPI Cards
@@ -1380,34 +2026,36 @@
     document.getElementById("kpiTags").textContent = fitSummary.hasEval ? `契合 ${fitSummary.score}%` : `${state.tags.length} / 20`;
     setBar("kpiTagsBar", tagScore);
 
-    document.getElementById("kpiChecklist").textContent = `${doneItems} / ${items.length}`;
+    document.getElementById("kpiChecklist").textContent = state.checklistAiEval ? `通過 ${clStats.passCount}/${clStats.total}` : "待上傳";
     setBar("kpiChecklistBar", clScore);
 
     document.getElementById("kpiWishlist").textContent = formatNum(state.wishlist.current);
     setBar("kpiWishlistBar", wlPct);
 
     // 同步更新商店頁清單分數橫幅與本週行動清單
-    updateChecklistScoreBanner(doneItems, items, clScore);
+    updateChecklistScoreBanner(clStats);
     renderTagFitSection();
     renderActionSheet();
   }
 
-  function updateChecklistScoreBanner(doneItems, items, clScore) {
+  function updateChecklistScoreBanner(clStats) {
     const circle = document.getElementById("checklistScoreCircle");
     if (!circle) return;
-    const reqItems = items.filter((i) => i.priority === "required");
-    const reqDone = reqItems.filter((i) => !!state.checklistChecked[i.id]).length;
+    const clScore = clStats.score;
 
     circle.style.setProperty("--score", clScore);
     document.getElementById("checklistScoreValue").textContent = clScore;
     document.getElementById("checklistScoreText").textContent = `${clScore} / 100 分`;
-    document.getElementById("checklistScoreSub").textContent = `已完成 ${doneItems} / ${items.length} 項（必要項目 ${reqDone} / ${reqItems.length}）`;
+    document.getElementById("checklistScoreSub").textContent = `通過 ${clStats.passCount} / ${clStats.total} 項 · 必要項目通過 ${clStats.reqPass} / ${clStats.reqTotal}（待補強 ${clStats.partialCount} · 缺檔 ${clStats.failCount}）`;
     const bar = document.getElementById("checklistScoreBar");
     bar.style.width = `${clScore}%`;
     bar.style.background = clScore >= 80 ? "var(--ok)" : clScore >= 50 ? "var(--accent)" : clScore >= 25 ? "var(--warn)" : "var(--bad)";
 
     const badge = document.getElementById("checklistScoreBadge");
-    if (clScore >= 85 && reqDone === reqItems.length) {
+    if (!state.checklistAiEval) {
+      badge.className = "badge";
+      badge.textContent = "待上傳分析";
+    } else if (clScore >= 85 && clStats.reqPass >= clStats.reqTotal) {
       badge.className = "badge ok";
       badge.textContent = "準備就緒";
     } else if (clScore >= 55) {
@@ -1415,7 +2063,7 @@
       badge.textContent = "穩步推進";
     } else {
       badge.className = "badge warn";
-      badge.textContent = "待補齊必要項";
+      badge.textContent = "待補齊檔案";
     }
   }
 
@@ -1913,8 +2561,7 @@
   document.getElementById("btnCopyWeeklyPlan").addEventListener("click", () => {
     const actions = computeTop3Actions();
     const nf = getNextFestStats();
-    const items = getAllChecklistItems();
-    const done = items.filter((i) => !!state.checklistChecked[i.id]).length;
+    const clStats = getChecklistStats();
     const wl = state.wishlist;
     const wlDays = getLaunchDaysLeft();
     const rem = Math.max(0, wl.target - wl.current);
@@ -1932,7 +2579,7 @@
       ...DATA.nextFestChecklist.map((it) => `  - [${state.nextFestChecked[it.id] ? "x" : " "}] ${it.title}`),
       "",
       "## 數據快照",
-      `- 商店頁清單：${done} / ${items.length} 項完成`,
+      `- 商店頁 AI 清單判定：${clStats.score} 分（通過 ${clStats.passCount} / ${clStats.total} 項）`,
       `- 願望清單：${formatNum(wl.current)} / ${formatNum(wl.target)}（每週需新增約 ${formatNum(reqWeekly)} 個）`
     ];
     navigator.clipboard.writeText(lines.join("\n")).then(() => {
@@ -2009,7 +2656,7 @@
     const tagAudit = analyzeTags();
     const fitSummary = getActiveTagFitSummary();
     const items = getAllChecklistItems();
-    const undoneRequired = items.filter((i) => i.priority === "required" && !state.checklistChecked[i.id]);
+    const undoneRequired = items.filter((i) => i.priority === "required" && ["fail", "partial"].includes(getChecklistItemEval(i.id).status));
     const nf = getNextFestStats();
     const nfUndone = DATA.nextFestChecklist.filter((i) => !state.nextFestChecked[i.id]);
     const launchDays = getLaunchDaysLeft();
@@ -2183,9 +2830,8 @@
     const structTagScore = analyzeTags().score;
     const fitSummary = getActiveTagFitSummary();
     const tagScore = fitSummary.hasEval ? Math.round(structTagScore * 0.4 + fitSummary.score * 0.6) : structTagScore;
-    const items = getAllChecklistItems();
-    const doneItems = items.filter((i) => !!state.checklistChecked[i.id]).length;
-    const clScore = items.length ? Math.round((doneItems / items.length) * 100) : 0;
+    const clStats = getChecklistStats();
+    const clScore = clStats.score;
     const total = Math.round(capScore * 0.3 + tagScore * 0.3 + clScore * 0.4);
     document.getElementById("sheetOverallScore").textContent = `${total} / 100`;
 
@@ -2293,9 +2939,7 @@
     document.getElementById("snapTagsSub").textContent = fitSummary.hasEval ? `符合 ${fitSummary.matchCount} · 偏離 ${fitSummary.mismatchCount}（${state.tags.length}/20）` : `已選 ${state.tags.length} / 20 個標籤`;
 
     document.getElementById("snapChecklist").textContent = `${clScore} 分`;
-    const reqItems = items.filter((i) => i.priority === "required");
-    const reqDone = reqItems.filter((i) => !!state.checklistChecked[i.id]).length;
-    document.getElementById("snapChecklistSub").textContent = `完成 ${doneItems}/${items.length} · 必要 ${reqDone}/${reqItems.length}`;
+    document.getElementById("snapChecklistSub").textContent = `AI 通過 ${clStats.passCount}/${clStats.total} · 必要 ${clStats.reqPass}/${clStats.reqTotal}`;
 
     document.getElementById("snapWishlistWeekly").textContent = reqWeekly > 0 ? `${formatNum(reqWeekly)} / 週` : (rem === 0 ? "已達標" : "—");
     document.getElementById("snapWishlistSub").textContent = `目前 ${formatNum(state.wishlist.current)} / 目標 ${formatNum(state.wishlist.target)}`;
@@ -2310,11 +2954,11 @@
   // ==================== EXPORT / IMPORT / RESET ====================
   document.getElementById("btnExportReport").addEventListener("click", () => {
     const items = getAllChecklistItems();
-    const done = items.filter((i) => !!state.checklistChecked[i.id]);
-    const todoReq = items.filter((i) => !state.checklistChecked[i.id] && i.priority === "required");
+    const clStats = getChecklistStats();
+    const todoReq = items.filter((i) => i.priority === "required" && getChecklistItemEval(i.id).status !== "pass");
     const tagAudit = analyzeTags();
     const capScore = getCapsuleScore();
-    const clScore = items.length ? Math.round((done.length / items.length) * 100) : 0;
+    const clScore = clStats.score;
     const total = Math.round(capScore * 0.3 + tagAudit.score * 0.3 + clScore * 0.4);
 
     const md = [
@@ -2325,8 +2969,8 @@
       `- Steam 標籤評分：${tagAudit.score} / 100（${state.tags.length} / 20 個 · AI 主題契合度：${getActiveTagFitSummary().hasEval ? `${getActiveTagFitSummary().score}%（${getActiveTagFitSummary().engineLabel}）` : "尚未判定"}）`,
       `  - 前 5 核心標籤：${state.tags.slice(0, 5).join("、") || "無"}`,
       `  - 完整標籤：${state.tags.join(", ") || "無"}`,
-      `- 商店頁清單：${done.length} / ${items.length} 完成（${clScore}%）`,
-      todoReq.length ? `  - 尚未完成的必要項目：\n${todoReq.map((i) => `    - [ ] ${i.title}`).join("\n")}` : "  - 所有必要項目皆已完成！",
+      `- 商店頁 AI 清單判定：${clStats.passCount} / ${clStats.total} 通過（${clScore} 分 · ${clStats.engineLabel}）`,
+      todoReq.length ? `  - 尚未通過的必要項目：\n${todoReq.map((i) => `    - [ ] ${i.title}（${getChecklistItemEval(i.id).reason}）`).join("\n")}` : "  - 所有必要項目皆已通過！",
       `- 願望清單進度：**${formatNum(state.wishlist.current)} / ${formatNum(state.wishlist.target)}**（預計發售：${state.wishlist.launchDate || "未設定"}）`,
       `- Steam Next Fest 倒數：${getNextFestStats().label}（活動前必備 ${getNextFestStats().doneCount} / ${getNextFestStats().totalCount} 完成）`
     ].join("\n");
